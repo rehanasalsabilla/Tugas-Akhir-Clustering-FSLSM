@@ -1,0 +1,8 @@
+__pycache__
+*.pyc
+node_modules
+ta_env
+.env
+.git
+.gitignore
+dist

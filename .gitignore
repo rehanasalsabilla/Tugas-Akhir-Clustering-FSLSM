@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+ta_env/
+venv/
+
+# Environment variables
+.env
+
+# Node
+node_modules/
+dist/
+
+# Django
+staticfiles/
+media/
+
+# IDE
+.vscode/
+.idea/
