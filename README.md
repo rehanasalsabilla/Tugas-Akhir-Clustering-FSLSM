@@ -1,1 +1,258 @@
-# Tugas-Akhir-Clustering-FSLSM
+# 📊 FSLSM Learning Style Clustering System
+
+## 📌 Deskripsi Sistem
+Sistem web ini digunakan untuk menganalisis gaya belajar mahasiswa berdasarkan model FSLSM (Felder-Silverman Learning Style Model) melalui pengisian kuesioner ILS yang diakses melalui aplikasi web. Data respon mahasiswa disimpan dalam database dan dapat dianalisis menggunakan pendekatan machine learning clustering untuk mengidentifikasi pola gaya belajar. Hasil analisis ditampilkan dalam bentuk dashboard untuk membantu mahasiswa dan tutor memahami karakteristik gaya belajar yang terbentuk dari data respon.
+
+#### Website ini menyediakan fitur:
+	• Pengisian kuesioner FSLSM oleh mahasiswa
+	• Penyimpanan data respon ke database PostgreSQL
+	• Analisis gaya belajar menggunakan algoritma clustering
+	• Dashboard visualisasi hasil analisis untuk mentor
+	• Chatbot interaktif untuk membantu proses pengisian kuesioner
+
+## ✨ Fitur Sistem
+#### 👩‍🎓 Fitur Siswa
+	• Pengisian Kuesioner ILS (FSLSM)
+    Mahasiswa mengisi kuesioner melalui chatbot berbasis rule-based yang memandu proses pengisian pertanyaan.
+	• Dashboard Hasil Analisis Gaya Belajar
+    Setelah proses clustering dilakukan, mahasiswa dapat melihat:
+		○ Cluster tempat mereka berada
+		○ Karakteristik gaya belajar berdasarkan hasil analisis
+
+#### 👨‍🏫 Fitur Tutor
+	• Dashboard Overview
+    Menampilkan informasi umum seperti:
+		○ Jumlah mahasiswa yang telah mengisi kuesioner
+		○ Data mahasiswa yang telah mengisi
+	• Dashboard Analisis Clustering
+    Tutor dapat menjalankan proses analisis machine learning untuk melakukan pengelompokan gaya belajar mahasiswa.
+	• Evaluasi dan Perbandingan Algoritma Clustering
+    Sistem menyediakan analisis menggunakan beberapa algoritma clustering:
+		○ UMAP + HDBSCAN
+		○ Fuzzy C-Means (FCM)
+		○ K-Means++
+    Dashboard analisis menampilkan:
+		○ Hasil pengelompokan cluster
+		○ Metrik evaluasi internal clustering
+		○ Perbandingan performa algoritma untuk menentukan metode yang paling optimal.
+
+#### Arsitektur Sistem :
+<img width="967" height="388" alt="Tahapan Metodologi Penelitian drawio (1)" src="https://github.com/user-attachments/assets/04573d36-51af-4499-abaa-b0f97bb82532" />
+
+
+## 📑 Daftar Isi
+
+- [Deskripsi Sistem](#deskripsi-sistem)
+- [Fitur Sistem](#fitur-sistem)
+- [Teknologi yang Digunakan](#teknologi-yang-digunakan)
+- [Requirements](#requirements)
+- [Deployment / Menjalankan Aplikasi](#deployment--menjalankan-aplikasi)
+- [Port dan Service yang Digunakan](#port-dan-service-yang-digunakan)
+- [Pengujian Aplikasi](#pengujian-aplikasi)
+- [Troubleshooting](#troubleshooting)
+- [Developer](#developer)
+
+
+## 🛠 Teknologi yang Digunakan
+#### Backend
+	• Django
+	• Django REST Framework
+#### Frontend
+	• Vue.js
+	• Vite
+#### Database
+	• PostgreSQL
+#### Deployment
+	• Docker
+	• Docker Compose
+#### Machine Learning
+	• Python
+	• UMAP + HDBSCAN (algoritma yang diusulkan) – pipeline reduksi dimensi dan clustering berbasis density untuk mengidentifikasi pola gaya belajar dari data kuesioner
+	• K-Means++ – algoritma clustering berbasis centroid dengan inisialisasi yang lebih optimal
+	• Fuzzy C-Means (FCM) – metode clustering berbasis fuzzy yang memungkinkan satu data memiliki tingkat keanggotaan pada beberapa cluster
+
+
+## 📦 Requirements
+Sebelum menjalankan aplikasi, pastikan beberapa software berikut telah terinstall pada sistem.
+#### Docker
+Aplikasi ini dijalankan menggunakan Docker dan Docker Compose untuk memastikan environment yang konsisten saat deployment.
+Install Docker Desktop melalui:
+```
+https://www.docker.com/products/docker-desktop
+```
+Setelah instalasi selesai, pastikan Docker telah terpasang dengan benar dengan menjalankan perintah berikut:
+```
+docker --version
+docker compose version
+```
+
+## 🚀 Deployment / Menjalankan Aplikasi
+Berikut langkah-langkah untuk menjalankan aplikasi menggunakan Docker Compose.
+#### 1️⃣ Clone Repository
+Clone repository dari GitHub ke server atau komputer lokal.
+```
+git clone https://github.com/rehanasalsabilla/Tugas-Akhir-Clustering-FSLSM.git
+cd Tugas-Akhir-Clustering-FSLSM
+```
+Pastikan struktur project terlihat seperti berikut:
+```
+backend/
+frontend/
+docker-compose.yml
+.gitignore
+.dockerignore
+README.md
+```
+
+#### 2️⃣ Konfigurasi Environment
+Buat file ``.env`` pada root project.
+File ini digunakan untuk konfigurasi database PostgreSQL yang digunakan oleh backend Django.
+Isi .env:
+```
+POSTGRES_DB=fslsm_chatbot
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=admin1234
+POSTGRES_HOST=db
+```
+Penjelasan Environment Variable
+| Variable | Deskripsi |
+|----------|-----------|
+| `POSTGRES_DB` | Nama database PostgreSQL |
+| `POSTGRES_USER` | Username database |
+| `POSTGRES_PASSWORD` | Password database |
+| `POSTGRES_HOST` | Host database (service docker) |
+
+#### 3️⃣ Build Docker Image
+Build image untuk backend dan frontend.
+```docker compose build```
+
+##### Output :
+```
+[+] Building ...
+ => backend image built
+ => frontend image built
+```
+
+Docker akan membaca:
+``backend/Dockerfile``
+``frontend/Dockerfile``
+dan membuat image container untuk masing-masing service.
+
+#### 4️⃣ Jalankan Container
+Jalankan semua service menggunakan Docker Compose.
+```docker compose up -d```
+
+Output :
+```
+[+] Running 3/3
+ ✔ postgres_db
+ ✔ django_backend
+ ✔ vue_frontend
+```
+Service yang Dijalankan
+| Service | Fungsi |
+|--------|--------|
+| `postgres_db` | Database PostgreSQL |
+| `django_backend` | Backend API Django |
+| `vue_frontend` | Frontend Vue.js |
+
+#### 5️⃣ Verifikasi Container Berjalan
+Cek status container:
+``docker compose ps``
+
+Output Status Container :
+| NAME | IMAGE | STATUS |
+|------|------|--------|
+| `django_backend` | `ta_rehana_new-backend` | Up |
+| `vue_frontend` | `ta_rehana_new-frontend` | Up |
+| `postgres_db` | `postgres:15` | Up |
+
+Jika semua container berstatus Up, maka aplikasi sudah berjalan.
+
+#### 6️⃣ Jalankan Migrasi Database
+Jika database dijalankan pertama kali, jalankan migrasi Django untuk membuat tabel database.
+```docker compose exec backend python manage.py migrate```
+
+Perintah ini akan membuat tabel:
+```
+auth_user
+authentication_user
+chatbot_*
+django_admin_log
+```
+
+#### 7️⃣ Membuat Superuser Django
+Untuk mengakses Django Admin, buat akun administrator.
+```docker compose exec backend python manage.py createsuperuser```
+
+#### 8️⃣ Akses Aplikasi
+Setelah semua service berjalan, aplikasi dapat diakses melalui browser.
+
+##### Frontend (Aplikasi Web)
+``http://localhost:5173``
+**Digunakan oleh:**
+	• siswa untuk mengisi kuesioner FSLSM dan melihat hasil analisis gaya belajar
+	• Tutor menjalankan clustering dan melihat hasil clustering
+
+##### Backend API (Django)
+``http://localhost:8000``
+**Digunakan untuk:**
+	• REST API backend
+	• komunikasi dengan frontend
+
+##### Django Admin
+``http://localhost:8000/admin``
+**Digunakan untuk:**
+	• mengelola data pengguna
+	• melihat data respon kuesioner
+	• mengelola data sistem
+
+#### 9️⃣ Menghentikan Aplikasi
+Untuk menghentikan seluruh container:
+docker compose down
+
+Untuk menjalankan kembali:
+``docker compose up -d``
+
+## 🌐 Port dan Service yang Digunakan
+| Service | Port | Deskripsi |
+|--------|------|-----------|
+| Frontend (Vue) | `5173` | Interface aplikasi |
+| Backend (Django API) | `8000` | REST API server |
+| PostgreSQL | `5432` | Database server |
+
+
+## 🧪 Pengujian Aplikasi
+	1. Buka aplikasi frontend
+  ```http://localhost:5173```
+	1. Login atau registrasi akun
+	2. Isi kuesioner gaya belajar
+	3. Data respon akan disimpan ke database PostgreSQL
+	4. Data akan digunakan untuk analisis clustering gaya belajar
+
+## ⚠️ Troubleshooting
+Cek Log Container
+Jika terjadi error:
+``docker compose logs``
+atau:
+``docker compose logs backend``
+
+#### Rebuild Docker
+Jika terjadi masalah pada dependency:
+```
+docker compose down
+docker compose up --build
+```
+
+## 👤 Developer
+```
+Nama : Rehana Putri Salsabilla
+NRP  : 5027221015
+Institut Teknologi Sepuluh Nopember
+Departemen Teknologi Informasi
+```
+
+📌 Catatan
+Repository GitHub:
+```https://github.com/rehanasalsabilla/Tugas-Akhir-Clustering-FSLSM```
+Deployment menggunakan Docker Compose untuk memastikan environment aplikasi konsisten pada server VPS.
