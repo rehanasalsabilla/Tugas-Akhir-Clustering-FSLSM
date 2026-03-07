@@ -42,15 +42,15 @@ Sistem web ini digunakan untuk menganalisis gaya belajar mahasiswa berdasarkan m
 
 ## 📑 Daftar Isi
 
-- [Deskripsi Sistem](#deskripsi-sistem)
-- [Fitur Sistem](#fitur-sistem)
-- [Teknologi yang Digunakan](#teknologi-yang-digunakan)
-- [Requirements](#requirements)
-- [Deployment / Menjalankan Aplikasi](#deployment--menjalankan-aplikasi)
-- [Port dan Service yang Digunakan](#port-dan-service-yang-digunakan)
-- [Pengujian Aplikasi](#pengujian-aplikasi)
-- [Troubleshooting](#troubleshooting)
-- [Developer](#developer)
+- [📌 Deskripsi Sistem](#-deskripsi-sistem)
+- [✨ Fitur Sistem](#-fitur-sistem)
+- [🛠 Teknologi yang Digunakan](#-teknologi-yang-digunakan)
+- [📦 Requirements](#-requirements)
+- [🚀 Deployment / Menjalankan Aplikasi](#-deployment--menjalankan-aplikasi)
+- [🌐 Port dan Service yang Digunakan](#-port-dan-service-yang-digunakan)
+- [🧪 Pengujian Aplikasi](#-pengujian-aplikasi)
+- [⚠️ Troubleshooting](#-troubleshooting)
+- [👤 Developer](#-developer)
 
 
 ## 🛠 Teknologi yang Digunakan
