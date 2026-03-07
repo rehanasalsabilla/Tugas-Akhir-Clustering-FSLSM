@@ -49,7 +49,7 @@ const password = ref('');
 // --- FUNGSI LOGIN ASLI ---
 const handleLogin = async () => {
   try {
-    const response = await axios.post('http://127.0.0.1:8000/api/v1/auth/login/', {
+    const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/v1/auth/login/`, {
       email: email.value,
       password: password.value
     });

@@ -83,7 +83,7 @@ const selectRole = (role) => {
 // --- FUNGSI REGISTER YANG SUDAH DIPERBAIKI ---
 const handleRegister = async () => {
   try {
-    const url = 'http://127.0.0.1:8000/api/v1/auth/register/';
+    const url = `${import.meta.env.VITE_API_URL}/api/v1/auth/register/`;
 
     // ✅ validasi FE
     if (form.value.password.length < 6) {

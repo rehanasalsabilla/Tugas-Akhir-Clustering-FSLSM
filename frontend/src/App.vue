@@ -23,7 +23,7 @@ const checkAuth = async () => {
   try {
 
     const res = await axios.get(
-      "http://127.0.0.1:8000/api/v1/auth/check/",
+      `${import.meta.env.VITE_API_URL}/api/v1/auth/check/`,
       {
         headers: {
           Authorization: `Token ${token}`

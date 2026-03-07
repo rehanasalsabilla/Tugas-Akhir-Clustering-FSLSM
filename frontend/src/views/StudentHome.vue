@@ -120,7 +120,7 @@ const adaHasil = ref(false);
 const hasilList = ref([]);
 const lastUpdated = ref('-');
 
-const API = 'http://127.0.0.1:8000/api/v1';
+const API = `${import.meta.env.VITE_API_URL}/api/v1`;
 
 const formatDate = (dateString) => {
   if (!dateString) return '-';

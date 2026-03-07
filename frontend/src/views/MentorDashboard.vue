@@ -167,7 +167,7 @@ const fetchData = async () => {
   loading.value = true;
   try {
     const token = localStorage.getItem('userToken');
-    const response = await axios.get('http://127.0.0.1:8000/api/v1/list-siswa/', {
+    const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/v1/list-siswa/`, {
       headers: { Authorization: `Token ${token}` }
     });
     studentData.value = response.data;
@@ -212,7 +212,7 @@ const runAnalysis = async () => {
     const token = localStorage.getItem('userToken');
     
     // PANGGIL BACKEND
-    const response = await axios.post('http://127.0.0.1:8000/api/v1/run-analysis/', {}, {
+    const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/v1/run-analysis/`, {}, {
       headers: { Authorization: `Token ${token}` }
     });
 
