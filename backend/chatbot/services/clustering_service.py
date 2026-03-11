@@ -5,7 +5,8 @@ def jalankan_analisis(session):
 
     hasil = jalankan_komparasi_clustering()
 
-    if "error" in hasil:
+    # ⭐ FIX PALING PENTING
+    if hasil.get("status") != "success":
         return hasil
 
     detail = hasil.get("detail", [])
@@ -16,7 +17,6 @@ def jalankan_analisis(session):
         if not user_id:
             continue
 
-        # simpan kmeans
         HasilClustering.objects.create(
             session=session,
             user_id=user_id,
@@ -24,7 +24,6 @@ def jalankan_analisis(session):
             label_cluster=item.get("kmeans")
         )
 
-        # simpan fcm
         HasilClustering.objects.create(
             session=session,
             user_id=user_id,
@@ -32,7 +31,6 @@ def jalankan_analisis(session):
             label_cluster=item.get("fcm")
         )
 
-        # simpan hdbscan
         HasilClustering.objects.create(
             session=session,
             user_id=user_id,
@@ -40,7 +38,6 @@ def jalankan_analisis(session):
             label_cluster=item.get("hdbscan")
         )
 
-    # simpan best algorithm
     session.best_algorithm = hasil.get("best_algorithm")
     session.save()
 

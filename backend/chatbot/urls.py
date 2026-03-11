@@ -1,6 +1,7 @@
 from django.urls import path
 from .views import (
     CustomLoginView,
+    LatestAnalysisView,
     RegisterUserView,
     SubmitKuesionerAPI, 
     DaftarSkorSiswaView, 
@@ -20,4 +21,5 @@ urlpatterns = [
     path('me/skor/', CekHasilSayaAPI.as_view(), name='me-skor'),
     path('me/hasil-cluster/', CekHasilClusteringSayaAPI.as_view(), name='me-hasil-cluster'),
     path("questions/", ILSQuestionView.as_view()),
+    path("latest-analysis/", LatestAnalysisView.as_view()),
 ]

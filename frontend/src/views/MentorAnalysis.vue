@@ -258,8 +258,28 @@ const runAnalysis = async () => {
   }
 }
 
+const fetchLatestAnalysis = async () => {
+
+  const token = localStorage.getItem('userToken')
+
+  try {
+
+    const res = await axios.get(
+      `${import.meta.env.VITE_API_URL}/api/v1/latest-analysis/`,
+      { headers: { Authorization: `Token ${token}` } }
+    )
+
+    applyDataToUI(res.data)
+
+  } catch (e) {
+
+    console.log("Belum ada analisis")
+
+  }
+}
+
 onMounted(() => {
-  loadFromStorage();
+  fetchLatestAnalysis();
 });
 </script>
 

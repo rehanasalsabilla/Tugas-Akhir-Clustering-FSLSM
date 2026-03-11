@@ -46,13 +46,19 @@
       📝 Kamu belum mengisi kuesioner. Klik tombol “Mulai Tes Sekarang”.
     </div>
 
-    <!-- Sudah isi, tapi belum ada hasil clustering -->
+    <!-- ⭐ BARU → Tutor belum menjalankan clustering -->
+    <div v-else-if="analisisBelumAda" class="alert info">
+      📊 Tutor belum menjalankan proses analisis clustering.
+    </div>
+
+    <!-- Sudah isi tapi belum ada hasil -->
     <div v-else-if="sudahIsi && !adaHasil" class="alert warning">
       ✅ Kuesioner sudah diisi. <strong>Hasil belum tersedia</strong> — tunggu tutor menjalankan analisis.
     </div>
 
     <!-- Sudah ada hasil -->
     <div v-else class="hasil-area">
+
       <div class="badge-success">
         ✅ Hasil tersedia (Update terakhir: {{ lastUpdated }})
       </div>
@@ -60,14 +66,19 @@
       <div class="hasil-grid">
         <div class="hasil-item" v-for="(h, i) in hasilList" :key="i">
           <div class="algo">{{ h.algoritma_display || h.algoritma }}</div>
-          <div class="cluster">Cluster: <strong>{{ h.label_cluster }}</strong></div>
-          <div class="time">{{ formatDate(h.waktu_clustering) }}</div>
+          <div class="cluster">
+            Cluster: <strong>{{ h.label_cluster }}</strong>
+          </div>
+          <div class="time">
+            {{ formatDate(h.waktu_clustering) }}
+          </div>
         </div>
       </div>
 
       <small class="hint">
         Catatan: Cluster ini adalah hasil pembagian kelompok belajar. Detail rekomendasi akan ditambahkan setelah finalisasi sistem.
       </small>
+
     </div>
 
   </div>
@@ -103,100 +114,132 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import axios from 'axios';
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import axios from 'axios'
 
-const router = useRouter();
+const router = useRouter()
 
-// --- Nama siswa untuk sapaan ---
-const studentName = ref('Siswa');
+// --- Nama siswa ---
+const studentName = ref('Siswa')
 
-// --- State untuk status & hasil ---
-const loading = ref(false);
-const errorText = ref('');
-const sudahIsi = ref(false);
-const adaHasil = ref(false);
-const hasilList = ref([]);
-const lastUpdated = ref('-');
+// --- State ---
+const loading = ref(false)
+const errorText = ref('')
+const sudahIsi = ref(false)
+const adaHasil = ref(false)
+const analisisBelumAda = ref(false)
 
-const API = `${import.meta.env.VITE_API_URL}/api/v1`;
+const hasilList = ref([])
+const lastUpdated = ref('-')
+
+const API = `${import.meta.env.VITE_API_URL}/api/v1`
 
 const formatDate = (dateString) => {
-  if (!dateString) return '-';
-  const d = new Date(dateString);
+  if (!dateString) return '-'
+  const d = new Date(dateString)
   return d.toLocaleString('id-ID', {
-    day: 'numeric', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit'
-  });
-};
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
 
-// --- Ambil status kuesioner + hasil clustering milik siswa login ---
 const loadMyData = async () => {
-  loading.value = true;
-  errorText.value = '';
-  sudahIsi.value = false;
-  adaHasil.value = false;
-  hasilList.value = [];
-  lastUpdated.value = '-';
 
-  const token = localStorage.getItem('userToken');
+  loading.value = true
+  errorText.value = ''
+  sudahIsi.value = false
+  adaHasil.value = false
+  analisisBelumAda.value = false
+  hasilList.value = []
+  lastUpdated.value = '-'
+
+  const token = localStorage.getItem('userToken')
+
   if (!token) {
-    errorText.value = 'Token tidak ditemukan. Silakan login ulang.';
-    loading.value = false;
-    return;
+    errorText.value = 'Token tidak ditemukan. Silakan login ulang.'
+    loading.value = false
+    return
   }
 
-  const headers = { Authorization: `Token ${token}` };
+  const headers = { Authorization: `Token ${token}` }
 
-  // 1) cek apakah sudah isi kuesioner
+  // ========================
+  // CEK SUDAH ISI KUESIONER
+  // ========================
   try {
-    await axios.get(`${API}/me/skor/`, { headers });
-    sudahIsi.value = true;
+    await axios.get(`${API}/me/skor/`, { headers })
+    sudahIsi.value = true
   } catch (e) {
-    // belum isi / endpoint belum ada
-    sudahIsi.value = false;
-    loading.value = false;
-    return;
+    sudahIsi.value = false
+    loading.value = false
+    return
   }
 
-  // 2) ambil hasil clustering
+  // ========================
+  // AMBIL HASIL CLUSTERING
+  // ========================
   try {
-    const res = await axios.get(`${API}/me/hasil-cluster/`, { headers });
 
-    // catatan: di backend nanti kita buat return list
-    hasilList.value = res.data;
-    adaHasil.value = true;
+    const res = await axios.get(`${API}/me/hasil-cluster/`, { headers })
 
-    const latest = hasilList.value
-      .map(x => x.waktu_clustering)
-      .filter(Boolean)
-      .sort()
-      .slice(-1)[0];
+    if (Array.isArray(res.data) && res.data.length > 0) {
 
-    lastUpdated.value = latest ? formatDate(latest) : '-';
+      hasilList.value = res.data
+      adaHasil.value = true
+
+      const latest = hasilList.value
+        .map(x => x.waktu_clustering)
+        .filter(Boolean)
+        .sort()
+        .slice(-1)[0]
+
+      lastUpdated.value = latest ? formatDate(latest) : '-'
+
+    } else {
+
+      adaHasil.value = false
+
+    }
 
   } catch (e) {
-    // belum ada hasil clustering
-    adaHasil.value = false;
+
+    if (e.response && e.response.status === 404) {
+
+      analisisBelumAda.value = true
+      adaHasil.value = false
+
+    } else {
+
+      errorText.value = 'Terjadi error mengambil hasil clustering'
+
+    }
+
   } finally {
-    loading.value = false;
-  }
-};
 
-// --- tombol mulai chatbot ---
+    loading.value = false
+
+  }
+}
+
 const goToChatbot = () => {
-  router.push('/chatbot');
-};
+  router.push('/chatbot')
+}
 
 onMounted(() => {
-  // sapaan nama
-  const storedName = localStorage.getItem('userName');
-  if (storedName) studentName.value = storedName;
 
-  // load status & hasil
-  loadMyData();
-});
+  const storedName = localStorage.getItem('userName')
+  if (storedName) studentName.value = storedName
+
+  loadMyData()
+
+  // ⭐ AUTO REFRESH REALTIME
+  setInterval(loadMyData, 15000)
+
+})
 </script>
 
 <style scoped>

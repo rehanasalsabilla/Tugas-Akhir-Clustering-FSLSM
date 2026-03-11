@@ -6,7 +6,6 @@ from rest_framework.permissions import IsAuthenticated
 from .services.fslsm_scoring import hitung_fslsm
 from rest_framework.permissions import AllowAny
 
-
 # --- TAMBAHAN PENTING UNTUK LOGIN (Supaya bisa kirim Username) ---
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
@@ -145,13 +144,15 @@ class JalankanAnalisisView(APIView):
         if request.user.role != "tutor":
             return Response({"error": "Forbidden"}, status=403)
 
+        # ⭐ MATIKAN semua session lama
         ClusteringSession.objects.update(is_active=False)
-        session = ClusteringSession.objects.filter(is_active=True).order_by("-created_at").first()
+
+        # ⭐ BUAT session baru (INI YANG KURANG)
+        session = ClusteringSession.objects.create(
+            is_active=True
+        )
 
         hasil = jalankan_analisis(session)
-
-        if "error" in hasil:
-            return Response(hasil, status=400)
 
         return Response(hasil)
     
@@ -193,3 +194,31 @@ class ILSQuestionView(APIView):
 
     def get(self, request):
         return Response(ILS_QUESTIONS)
+    
+class LatestAnalysisView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        session = ClusteringSession.objects.filter(is_active=True).first()
+
+        if not session:
+            return Response({"message": "Belum ada analisis"}, status=404)
+
+        data = HasilClustering.objects.filter(session=session)
+
+        hasil = []
+
+        for row in data:
+            hasil.append({
+                "user_id": row.user_id,
+                "algoritma": row.algoritma,
+                "cluster": row.label_cluster
+            })
+
+        return Response({
+            "session_id": session.id,
+            "best_algorithm": session.best_algorithm,
+            "jumlah_data": data.count(),
+            "detail": hasil
+        })

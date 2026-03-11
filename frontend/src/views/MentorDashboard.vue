@@ -39,8 +39,10 @@
           <small>K-Means, FCM, HDBSCAN</small>
         </div>
         <div class="stat-card orange">
-          <h3>Status Model</h3>
-          <span class="status-badge">Siap Training</span>
+          <h3>Session Aktif</h3>
+          <span class="status-badge">
+            {{ lastSession ? 'Session #' + lastSession : 'Belum ada' }}
+          </span>
         </div>
       </div>
     </div>
@@ -155,98 +157,123 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
-import axios from 'axios';
+import { ref, onMounted, computed } from 'vue'
+import axios from 'axios'
 
-// --- BAGIAN 1: LOGIKA DATA SISWA ---
-const studentData = ref([]);
-const loading = ref(false);
-const totalSiswa = computed(() => studentData.value.length);
+/* =========================
+   BAGIAN 1 — DATA SISWA
+========================= */
+const studentData = ref([])
+const loading = ref(false)
+const totalSiswa = computed(() => studentData.value.length)
 
 const fetchData = async () => {
-  loading.value = true;
+  loading.value = true
   try {
-    const token = localStorage.getItem('userToken');
-    const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/v1/list-siswa/`, {
-      headers: { Authorization: `Token ${token}` }
-    });
-    studentData.value = response.data;
+    const token = localStorage.getItem('userToken')
+
+    const response = await axios.get(
+      `${import.meta.env.VITE_API_URL}/api/v1/list-siswa/`,
+      { headers: { Authorization: `Token ${token}` } }
+    )
+
+    studentData.value = response.data
+
   } catch (error) {
-    console.error("Gagal ambil data:", error);
+    console.error("Gagal ambil data:", error)
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
-  const date = new Date(dateString);
-  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+  if (!dateString) return "-"
+  const date = new Date(dateString)
+  return date.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  })
+}
 
-// --- BAGIAN 2: LOGIKA MACHINE LEARNING (DENGAN PENYIMPANAN OTOMATIS) ---
-const currentTab = ref('Overview'); 
-const isAnalyzing = ref(false);
-const analysisResult = ref(null); 
+/* =========================
+   BAGIAN 2 — ML SESSION SYSTEM
+========================= */
 
-// FUNGSI 1: Ambil data dari "Laci" LocalStorage saat halaman dibuka
-const loadAnalysisFromStorage = () => {
-  // Kita pakai Kunci 'hasil_analisis_tersimpan' yang SAMA dengan halaman Analisis
-  // Jadi kalau kamu update di Halaman Analisis, di Dashboard juga ikut terupdate! Keren kan?
-  const savedData = localStorage.getItem('hasil_analisis_tersimpan');
-  
-  if (savedData) {
-    try {
-      analysisResult.value = JSON.parse(savedData);
-    } catch (e) {
-      console.error("Data storage rusak", e);
-    }
-  }
-};
+const currentTab = ref('Overview')
+const isAnalyzing = ref(false)
+const analysisResult = ref(null)
+const lastSession = ref(null)
 
-const runAnalysis = async () => {
-  isAnalyzing.value = true;
-  analysisResult.value = null; 
+/* Ambil session clustering aktif dari backend */
+const fetchLatestAnalysis = async () => {
+
+  const token = localStorage.getItem('userToken')
 
   try {
-    const token = localStorage.getItem('userToken');
-    
-    // PANGGIL BACKEND
-    const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/v1/run-analysis/`, {}, {
-      headers: { Authorization: `Token ${token}` }
-    });
 
-    // SIMPAN DATA KE VARIABEL
-      if (response.data.status === "not_ready") {
+    const res = await axios.get(
+      `${import.meta.env.VITE_API_URL}/api/v1/latest-analysis/`,
+      { headers: { Authorization: `Token ${token}` } }
+    )
+
+    analysisResult.value = res.data
+    lastSession.value = res.data.session_id
+
+  } catch (e) {
+
+    console.log("Belum ada session clustering")
+
+  }
+}
+
+/* Tutor klik Run Analysis */
+const runAnalysis = async () => {
+
+  isAnalyzing.value = true
+
+  try {
+
+    const token = localStorage.getItem('userToken')
+
+    const response = await axios.post(
+      `${import.meta.env.VITE_API_URL}/api/v1/run-analysis/`,
+      {},
+      { headers: { Authorization: `Token ${token}` } }
+    )
+
+    if (response.data.status === "not_ready") {
       alert(response.data.message)
       return
     }
 
-    analysisResult.value = response.data;
+    alert("Analisis berhasil dijalankan")
 
-    // FUNGSI 2: SIMPAN KE LOCALSTORAGE (Supaya tidak hilang saat pindah page)
-    localStorage.setItem('hasil_analisis_tersimpan', JSON.stringify(response.data));
-
-    console.log("Hasil Analisis:", analysisResult.value);
-    alert("Analisis Selesai! Data berhasil disimpan.");
+    /* reload session terbaru */
+    await fetchLatestAnalysis()
 
   } catch (error) {
-    console.error("Gagal analisis:", error);
-    if (error.response && error.response.data.error) {
-        alert("Gagal: " + error.response.data.error);
-    } else {
-        alert("Terjadi kesalahan koneksi ke server AI.");
-    }
-  } finally {
-    isAnalyzing.value = false;
-  }
-};
 
-// --- SAAT KOMPONEN DIPASANG (ON MOUNTED) ---
+    console.error("Gagal analisis:", error)
+
+    if (error.response && error.response.data.error) {
+      alert("Gagal: " + error.response.data.error)
+    } else {
+      alert("Terjadi kesalahan koneksi")
+    }
+
+  } finally {
+
+    isAnalyzing.value = false
+
+  }
+}
+
+/* lifecycle */
 onMounted(() => {
-  fetchData(); // Ambil data siswa
-  loadAnalysisFromStorage(); // Cek apakah ada data analisis lama?
-});
+  fetchData()
+  fetchLatestAnalysis()
+})
 </script>
 
 <style scoped>
