@@ -16,7 +16,7 @@ from .data.ils_questions import ILS_QUESTIONS
 
 from .services.clustering_service import jalankan_analisis
 from .services.skor_service import simpan_skor
-from .models import SkorDimensi, HasilClustering
+from .models import SkorDimensi, HasilClustering, ClusteringSession
 from .serializers import SkorDimensiSerializer, SkorSiswaSerializer, HasilClusteringMeSerializer
 from django.contrib.auth import get_user_model
 User = get_user_model() 
@@ -141,34 +141,52 @@ class JalankanAnalisisView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        hasil = jalankan_analisis()
+
+        if request.user.role != "tutor":
+            return Response({"error": "Forbidden"}, status=403)
+
+        ClusteringSession.objects.update(is_active=False)
+        session = ClusteringSession.objects.filter(is_active=True).order_by("-created_at").first()
+
+        hasil = jalankan_analisis(session)
 
         if "error" in hasil:
-            return Response(hasil, status=status.HTTP_400_BAD_REQUEST)
+            return Response(hasil, status=400)
 
-        return Response(hasil, status=status.HTTP_200_OK)
+        return Response(hasil)
     
 # --- VIEW 5: UNTUK SISWA LIHAT HASIL CLUSTERING SENDIRI ---
 class CekHasilClusteringSayaAPI(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        qs = HasilClustering.objects.filter(user=request.user).order_by("-waktu_clustering")
 
-        if not qs.exists():
+        session = ClusteringSession.objects.filter(is_active=True).first()
+
+        if not session:
             return Response(
-                {"message": "Hasil belum tersedia. Tunggu tutor menjalankan analisis."},
+                {"message": "Analisis belum dijalankan"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        # Ambil terbaru per algoritma
+        qs = HasilClustering.objects.filter(
+            user=request.user,
+            session=session
+        )
+
+        if not qs.exists():
+            return Response(
+                {"message": "Hasil belum tersedia"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
         latest = {}
         for row in qs:
             if row.algoritma not in latest:
                 latest[row.algoritma] = row
 
         serializer = HasilClusteringMeSerializer(latest.values(), many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.data)
     
 class ILSQuestionView(APIView):
     permission_classes = [AllowAny] 

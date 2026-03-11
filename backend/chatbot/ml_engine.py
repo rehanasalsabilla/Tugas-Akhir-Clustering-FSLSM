@@ -5,9 +5,9 @@ from .ml.pipeline import run_pipeline, MLNotReadyError
 
 def jalankan_komparasi_clustering():
 
-    queryset = SkorDimensi.objects.all()
+    queryset = list(SkorDimensi.objects.all())
 
-    if queryset.count() < 3:
+    if len(queryset) < 3:
         return {
             "status": "error",
             "message": "Minimal 3 siswa"
@@ -33,11 +33,11 @@ def jalankan_komparasi_clustering():
 
         return {
             "status": "success",
-            "data": hasil
+            "users": [s.user_id for s in queryset],
+            "result": hasil
         }
 
     except MLNotReadyError as e:
-
         return {
             "status": "not_ready",
             "message": str(e)
