@@ -1,20 +1,17 @@
-FROM node:20
+# build stage
+FROM node:20 as build
 
 WORKDIR /app
 
 COPY package*.json ./
-
 RUN npm install
 
 COPY . .
-
-# build vue project
 RUN npm run build
 
-# install static server
-RUN npm install -g serve
+# production stage
+FROM nginx:alpine
 
-EXPOSE 5173
+COPY --from=build /app/dist /usr/share/nginx/html
 
-# production server
-CMD ["serve", "-s", "dist", "-l", "5173"]
+EXPOSE 80
