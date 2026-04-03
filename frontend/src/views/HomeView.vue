@@ -1,18 +1,27 @@
 <template>
   <div class="home-container">
-    
+
+    <!-- LOGO -->
+    <div class="logo-container">
+      <img src="@/assets/logo_genza.png" alt="Genza Education" />
+    </div>
+
     <section class="hero">
       <div class="hero-content">
-        <h1 class="animate-fade-up">Bimbel Pintar <span class="highlight">Masa Depan</span></h1>
+        <h1 class="animate-fade-up">
+          Genza Education Tulungagung - Kauman
+        </h1>
+
         <p class="animate-fade-up delay-1">
-          Platform bimbingan belajar pertama yang menggunakan 
-          <strong>Artificial Intelligence</strong> untuk mendeteksi gaya belajar unikmu.
+          <strong>Bimbel yang Aku Banget</strong>
         </p>
+
         <div class="cta-buttons animate-fade-up delay-2">
           <RouterLink to="/register" class="btn-primary">Mulai Sekarang 🚀</RouterLink>
           <a href="#features" class="btn-secondary">Pelajari Metodenya</a>
         </div>
       </div>
+
       <div class="hero-image animate-float">
         🧠✨📊
       </div>
@@ -20,7 +29,7 @@
 
     <section id="features" class="role-section">
       <h2 class="section-title">Siapa Kamu?</h2>
-      
+
       <div class="cards-wrapper">
         <RouterLink to="/register" class="role-card student-card">
           <div class="icon">🎒</div>
@@ -42,6 +51,7 @@
 </template>
 
 <style scoped>
+
 /* Layout Utama */
 .home-container {
   max-width: 1200px;
@@ -49,12 +59,21 @@
   padding: 0 20px;
 }
 
+/* LOGO */
+.logo-container {
+  padding: 20px 0;
+}
+
+.logo-container img {
+  height: 60px;
+}
+
 /* HERO SECTION */
 .hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 80px 0;
+  padding: 60px 0;
   min-height: 50vh;
 }
 
@@ -63,29 +82,21 @@
 }
 
 h1 {
-  font-size: 3.5rem;
-  line-height: 1.1;
+  font-size: 2.8rem;
+  line-height: 1.2;
   margin-bottom: 20px;
-  color: var(--dark);
-}
-
-.highlight {
-  color: var(--primary-purple);
-  background: linear-gradient(120deg, rgba(108, 99, 255, 0.1) 0%, rgba(108, 99, 255, 0.1) 100%);
-  background-repeat: no-repeat;
-  background-size: 100% 40%;
-  background-position: 0 88%;
+  color: #141414; /* text dark */
 }
 
 p {
   font-size: 1.2rem;
-  color: #666;
+  color: #555;
   margin-bottom: 40px;
   line-height: 1.6;
 }
 
 .hero-image {
-  font-size: 8rem; /* Ukuran Emoji */
+  font-size: 7rem;
   user-select: none;
 }
 
@@ -93,20 +104,25 @@ p {
 .cta-buttons { display: flex; gap: 20px; }
 
 .btn-primary {
-  background-color: var(--primary-purple);
+  background-color: #0D21A1;
   color: white;
   padding: 15px 30px;
   border-radius: 50px;
   text-decoration: none;
   font-weight: bold;
-  box-shadow: 0 4px 15px rgba(108, 99, 255, 0.3);
-  transition: transform 0.2s;
+  box-shadow: 0 4px 15px rgba(13, 33, 161, 0.3);
+  transition: all 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: #011638;
+  transform: translateY(-3px);
 }
 
 .btn-secondary {
   background-color: transparent;
-  color: var(--dark);
-  border: 2px solid #ddd;
+  color: #141414;
+  border: 2px solid #ccc;
   padding: 13px 30px;
   border-radius: 50px;
   text-decoration: none;
@@ -114,8 +130,10 @@ p {
   transition: all 0.2s;
 }
 
-.btn-primary:hover { transform: translateY(-3px); }
-.btn-secondary:hover { border-color: var(--dark); }
+.btn-secondary:hover {
+  border-color: #0D21A1;
+  color: #0D21A1;
+}
 
 /* ROLE SECTION */
 .role-section {
@@ -126,7 +144,7 @@ p {
 .section-title {
   font-size: 2rem;
   margin-bottom: 50px;
-  color: var(--dark);
+  color: #141414;
 }
 
 .cards-wrapper {
@@ -142,7 +160,7 @@ p {
   padding: 40px;
   border-radius: 20px;
   text-decoration: none;
-  color: var(--dark);
+  color: #141414;
   border: 1px solid #eee;
   box-shadow: 0 10px 30px rgba(0,0,0,0.05);
   transition: all 0.3s ease;
@@ -153,17 +171,37 @@ p {
 
 .role-card .icon { font-size: 3rem; margin-bottom: 20px; }
 .role-card h3 { font-size: 1.5rem; margin: 10px 0; }
-.role-card p { color: #888; margin-bottom: 30px; font-size: 0.95rem; }
-.link-arrow { font-weight: bold; color: var(--primary-purple); margin-top: auto; }
+.role-card p { color: #777; margin-bottom: 30px; font-size: 0.95rem; }
 
-/* Warna khusus kartu */
-.student-card:hover { transform: translateY(-10px); border-color: var(--fun-teal); }
-.student-card:hover .link-arrow { color: var(--fun-teal); }
+/* LINK */
+.link-arrow {
+  font-weight: bold;
+  color: #0D21A1;
+  margin-top: auto;
+}
 
-.tutor-card:hover { transform: translateY(-10px); border-color: var(--primary-purple); }
+/* Hover */
+.student-card:hover {
+  transform: translateY(-10px);
+  border-color: #EEC643;
+}
 
-/* ANIMASI CSS SEDERHANA */
-.animate-fade-up { animation: fadeUp 0.8s ease-out forwards; opacity: 0; transform: translateY(20px); }
+.student-card:hover .link-arrow {
+  color: #EEC643;
+}
+
+.tutor-card:hover {
+  transform: translateY(-10px);
+  border-color: #0D21A1;
+}
+
+/* ANIMASI */
+.animate-fade-up {
+  animation: fadeUp 0.8s ease-out forwards;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
 .delay-1 { animation-delay: 0.2s; }
 .delay-2 { animation-delay: 0.4s; }
 
@@ -171,9 +209,13 @@ p {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-20px); }
 }
+
 </style>
