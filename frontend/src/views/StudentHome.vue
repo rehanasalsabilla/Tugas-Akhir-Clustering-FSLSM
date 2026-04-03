@@ -243,19 +243,28 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Banner Atas */
+/* ===== Banner ===== */
 .welcome-banner {
-  background: linear-gradient(135deg, #00BFA6 0%, #00a892 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
   color: white;
   padding: 60px 0 80px;
   text-align: center;
   border-radius: 0 0 30px 30px;
   margin-bottom: -50px;
 }
-.welcome-banner h1 { margin: 0; font-size: 2.5rem; }
-.welcome-banner p { font-size: 1.1rem; opacity: 0.9; margin-top: 10px; }
 
-/* Area Kartu Utama */
+.welcome-banner h1 {
+  margin: 0;
+  font-size: 2.4rem;
+}
+
+.welcome-banner p {
+  font-size: 1.1rem;
+  opacity: 0.9;
+  margin-top: 10px;
+}
+
+/* ===== Card Container ===== */
 .chatbot-section {
   position: relative;
   z-index: 10;
@@ -263,89 +272,129 @@ onMounted(() => {
 }
 
 .card-box {
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  background: var(--white);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.06);
   border: 1px solid #eee;
-  padding: 40px; /* Padding lebih besar */
+  padding: 35px;
   text-align: center;
+  transition: 0.3s;
 }
 
-/* Style Khusus Kartu Mulai */
-.start-card .icon-area { font-size: 4rem; margin-bottom: 20px; }
-.start-card h3 { margin: 0 0 10px; color: #2C3E50; font-size: 1.5rem; }
-.start-card p { color: #888; max-width: 500px; margin: 0 auto 30px; line-height: 1.6; }
+.card-box:hover {
+  transform: translateY(-3px);
+}
 
-/* Tombol Mulai */
+/* ===== Start Card ===== */
+.start-card .icon-area {
+  font-size: 3.5rem;
+  margin-bottom: 15px;
+}
+
+.start-card h3 {
+  margin: 0 0 10px;
+  color: var(--text-dark);
+  font-size: 1.4rem;
+}
+
+.start-card p {
+  color: #777;
+  max-width: 500px;
+  margin: 0 auto 25px;
+  line-height: 1.6;
+}
+
+/* ===== Button ===== */
 .btn-start {
-  background-color: #6C63FF;
+  background-color: var(--primary);
   color: white;
-  padding: 15px 40px;
+  padding: 14px 35px;
   border: none;
   border-radius: 50px;
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: bold;
   cursor: pointer;
-  box-shadow: 0 4px 15px rgba(108, 99, 255, 0.4);
-  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 15px rgba(13, 33, 161, 0.3);
+  transition: all 0.2s;
 }
+
 .btn-start:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(108, 99, 255, 0.5);
-  background-color: #5a52d5;
+  background-color: var(--primary-dark);
 }
 
-/* Info Section (Sama seperti sebelumnya) */
-.info-section { padding-bottom: 50px; }
-.info-section h3 { text-align: center; margin-bottom: 30px; color: #2C3E50; }
-.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
-.info-card { background: white; padding: 20px; border-radius: 15px; text-align: center; border: 1px solid #f0f0f0; transition: transform 0.2s; }
-.info-card:hover { transform: translateY(-5px); border-color: #00BFA6; }
-.info-card .emoji { font-size: 2.5rem; display: block; margin-bottom: 10px; }
-.info-card h4 { margin: 10px 0; color: #2C3E50; }
-.info-card p { font-size: 0.9rem; color: #888; margin: 0; }
+/* ===== Result Section ===== */
+.result-section {
+  margin-bottom: 40px;
+}
 
-/* Style untuk Result Section */
-.result-section { margin-bottom: 40px; }
-.result-card { text-align: left; }
+.result-card {
+  text-align: left;
+}
 
+/* Header */
 .result-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 15px;
 }
-.result-header h3 { margin: 0; color: #2C3E50; }
 
+.result-header h3 {
+  margin: 0;
+  color: var(--text-dark);
+}
+
+/* Button kecil */
 .btn-small {
-  background: #f0f0f0;
+  background: var(--background);
   border: none;
   padding: 8px 14px;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
 }
-.btn-small:hover { background: #e7e7e7; }
 
+.btn-small:hover {
+  background: #e5e7eb;
+}
+
+/* Alerts */
 .alert {
   padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid #eee;
 }
-.alert.info { background: #f3f4f6; color: #374151; }
-.alert.warning { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
-.alert.error { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
 
+.alert.info {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.alert.warning {
+  background: #fff9e6;
+  color: #8a6d1f;
+  border-color: #ffe08a;
+}
+
+.alert.error {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+/* Badge success */
 .badge-success {
-  background: #d1fae5;
-  color: #065f46;
+  background: #eef2ff;
+  color: var(--primary-dark);
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #a7f3d0;
+  border: 1px solid #c7d2fe;
   margin-bottom: 15px;
   font-weight: 600;
 }
 
+/* Grid hasil */
 .hasil-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -358,12 +407,247 @@ onMounted(() => {
   border: 1px solid #eee;
   border-radius: 14px;
   padding: 14px;
+  transition: 0.2s;
 }
 
-.algo { font-weight: 800; color: #6C63FF; margin-bottom: 6px; }
-.cluster { color: #2C3E50; margin-bottom: 4px; }
-.time { color: #888; font-size: 0.85rem; }
+.hasil-item:hover {
+  border-color: var(--primary);
+}
 
-.hint { color: #888; display: block; margin-top: 10px; }
+/* Text */
+.algo {
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
 
+.cluster {
+  color: var(--text-dark);
+  margin-bottom: 4px;
+}
+
+.time {
+  color: #888;
+  font-size: 0.85rem;
+}
+
+.hint {
+  color: #888;
+  display: block;
+  margin-top: 10px;
+}
+
+/* ===== Info Section ===== */
+.info-section {
+  padding-bottom: 50px;
+}
+
+.info-section h3 {
+  text-align: center;
+  margin-bottom: 30px;
+  color: var(--text-dark);
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.info-card {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  text-align: center;
+  border: 1px solid #f0f0f0;
+  transition: 0.2s;
+}
+
+.info-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--primary);
+}
+
+.info-card .emoji {
+  font-size: 2.2rem;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.info-card h4 {
+  margin: 10px 0;
+  color: var(--text-dark);
+}
+
+.info-card p {
+  font-size: 0.9rem;
+  color: #777;
+  margin: 0;
+}
+
+/* ===================================================== */
+/* =============== RESPONSIVE TAMBAHAN ================== */
+/* ===================================================== */
+
+/* ===== Tablet (<= 768px) ===== */
+@media (max-width: 768px) {
+
+  .welcome-banner {
+    padding: 40px 0 60px;
+  }
+
+  .welcome-banner h1 {
+    font-size: 2rem;
+  }
+
+  .welcome-banner p {
+    font-size: 1rem;
+  }
+
+  .card-box {
+    padding: 25px;
+  }
+
+  .start-card .icon-area {
+    font-size: 2.8rem;
+  }
+
+  .start-card h3 {
+    font-size: 1.2rem;
+  }
+
+  .btn-start {
+    padding: 12px 25px;
+    font-size: 0.9rem;
+  }
+
+  .result-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .hasil-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .info-grid {
+    gap: 15px;
+  }
+
+  .info-card {
+    padding: 18px;
+  }
+}
+
+
+/* ===== Mobile (<= 480px) ===== */
+@media (max-width: 480px) {
+
+  .welcome-banner {
+    padding: 30px 0 50px;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .welcome-banner h1 {
+    font-size: 1.6rem;
+  }
+
+  .welcome-banner p {
+    font-size: 0.9rem;
+  }
+
+  .card-box {
+    padding: 20px;
+  }
+
+  .start-card .icon-area {
+    font-size: 2.3rem;
+  }
+
+  .start-card h3 {
+    font-size: 1.1rem;
+  }
+
+  .start-card p {
+    font-size: 0.9rem;
+  }
+
+  .btn-start {
+    width: 100%;
+    padding: 12px;
+    font-size: 0.9rem;
+  }
+
+  .result-header h3 {
+    font-size: 1rem;
+  }
+
+  .btn-small {
+    font-size: 0.8rem;
+    padding: 6px 10px;
+  }
+
+  .alert {
+    font-size: 0.85rem;
+  }
+
+  .hasil-item {
+    padding: 12px;
+  }
+
+  .algo {
+    font-size: 0.9rem;
+  }
+
+  .cluster {
+    font-size: 0.9rem;
+  }
+
+  .time {
+    font-size: 0.75rem;
+  }
+
+  .info-section h3 {
+    font-size: 1.2rem;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .info-card {
+    padding: 15px;
+  }
+
+  .info-card h4 {
+    font-size: 1rem;
+  }
+
+  .info-card p {
+    font-size: 0.85rem;
+  }
+}
+
+
+/* ===== Mobile Kecil (<= 360px) ===== */
+@media (max-width: 360px) {
+
+  .welcome-banner h1 {
+    font-size: 1.4rem;
+  }
+
+  .welcome-banner p {
+    font-size: 0.8rem;
+  }
+
+  .btn-start {
+    font-size: 0.8rem;
+    padding: 10px;
+  }
+
+  .info-card p {
+    font-size: 0.8rem;
+  }
+}
 </style>

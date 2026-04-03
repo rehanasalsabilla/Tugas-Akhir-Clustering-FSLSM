@@ -83,11 +83,7 @@ const showNavbar = computed(() => {
     <header class="main-header" v-if="showNavbar">
       <div class="container header-content">
         <RouterLink to="/" class="logo">
-          <span class="icon">🚀</span>
-          <div class="brand-text">
-            <span class="main">Bimbel</span>
-            <span class="sub">Pintar</span>
-          </div>
+           <img src="@/assets/logo_genza.png" alt="Genza Education" />
         </RouterLink>
 
         <nav class="main-nav">
@@ -130,18 +126,19 @@ const showNavbar = computed(() => {
 <style>
 /* --- SAYA PERTAHANKAN CSS KAMU KARENA SUDAH BAGUS --- */
 :root {
-  --primary-purple: #6C63FF;
-  --fun-teal: #00BFA6;
-  --dark: #2C3E50;
-  --light-bg: #F9FBFD;
+  --primary-dark: #011638;
+  --primary: #0D21A1;
+  --background: #EFF0F2;
+  --accent: #EEC643;
+  --text-dark: #141414;
   --white: #ffffff;
 }
 
 body {
   margin: 0;
   font-family: 'Segoe UI', sans-serif;
-  background-color: var(--light-bg);
-  color: var(--dark);
+  background-color: var(--background);
+  color: var(--text-dark);
 }
 
 .container {
@@ -166,14 +163,11 @@ body {
   height: 70px;
 }
 
-.logo {
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.logo img {
+  height: 45px;
+  object-fit: contain;
 }
 
-.logo .icon { font-size: 2rem; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
 .brand-text .main { font-weight: 800; font-size: 1.2rem; color: var(--primary-purple); }
 .brand-text .sub { font-size: 0.9rem; color: var(--fun-teal); letter-spacing: 1px; }
@@ -182,32 +176,45 @@ body {
 
 .nav-link {
   text-decoration: none;
-  color: var(--dark);
+  color: var(--text-dark);
   font-weight: 600;
   transition: color 0.3s;
 }
-.nav-link:hover, .router-link-active { 
-  color: var(--primary-purple); /* Tambahan: Biar menu aktif berwarna ungu */
+
+.nav-link:hover,
+.router-link-active {
+  color: var(--primary);
 }
 
 .btn-register {
-  background-color: var(--primary-purple);
+  background-color: var(--primary);
   color: white;
   padding: 8px 20px;
   border-radius: 20px;
   text-decoration: none;
   font-weight: bold;
-  transition: transform 0.2s;
+  transition: all 0.2s;
 }
-.btn-register:hover { transform: scale(1.05); background-color: #5a52d5; }
+
+.btn-register:hover {
+  background-color: var(--primary-dark);
+  transform: scale(1.05);
+}
 
 .btn-logout {
-  background: none; border: 1px solid #ff4757; color: #ff4757;
-  padding: 5px 15px; border-radius: 5px; cursor: pointer;
-  font-family: inherit; font-weight: 600;
+  background: none;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 5px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
 }
+
 .btn-logout:hover {
-  background: #ff4757; color: white;
+  background: var(--accent);
+  color: var(--text-dark);
 }
 
 /* Content Area */
@@ -221,4 +228,4 @@ body {
   font-size: 0.9rem;
   border-top: 1px solid #eee;
 }
-</style>
+</style>  

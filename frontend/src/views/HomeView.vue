@@ -1,11 +1,6 @@
 <template>
   <div class="home-container">
 
-    <!-- LOGO -->
-    <div class="logo-container">
-      <img src="@/assets/logo_genza.png" alt="Genza Education" />
-    </div>
-
     <section class="hero">
       <div class="hero-content">
         <h1 class="animate-fade-up">
@@ -218,4 +213,140 @@ p {
   50% { transform: translateY(-20px); }
 }
 
+/* ===================================== */
+/* ===== TABLET (<= 768px) ===== */
+/* ===================================== */
+@media (max-width: 768px) {
+
+  .hero {
+    flex-direction: column;
+    text-align: center;
+    gap: 30px;
+    padding: 40px 0;
+  }
+
+  .hero-content {
+    max-width: 100%;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+  }
+
+  p {
+    font-size: 1rem;
+  }
+
+  .hero-image {
+    font-size: 5rem;
+  }
+
+  .cta-buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 12px 20px;
+    font-size: 0.9rem;
+  }
+
+  .section-title {
+    font-size: 1.6rem;
+  }
+
+  .cards-wrapper {
+    gap: 20px;
+  }
+
+  .role-card {
+    width: 260px;
+    padding: 30px;
+  }
+}
+
+
+/* ===================================== */
+/* ===== MOBILE (<= 480px) ===== */
+/* ===================================== */
+@media (max-width: 480px) {
+
+  .home-container {
+    padding: 0 15px;
+  }
+
+  .hero {
+    padding: 30px 0;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+  }
+
+  p {
+    font-size: 0.95rem;
+    margin-bottom: 25px;
+  }
+
+  .hero-image {
+    font-size: 4rem;
+  }
+
+  /* tombol jadi vertikal */
+  .cta-buttons {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    width: 100%;
+    text-align: center;
+  }
+
+  .role-section {
+    padding: 40px 0 60px 0;
+  }
+
+  .section-title {
+    font-size: 1.4rem;
+    margin-bottom: 30px;
+  }
+
+  /* card full width */
+  .role-card {
+    width: 100%;
+    padding: 25px;
+  }
+
+  .role-card h3 {
+    font-size: 1.3rem;
+  }
+
+  .role-card p {
+    font-size: 0.9rem;
+  }
+}
+
+
+/* ===================================== */
+/* ===== MOBILE KECIL (<= 360px) ===== */
+/* ===================================== */
+@media (max-width: 360px) {
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .hero-image {
+    font-size: 3.5rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    font-size: 0.8rem;
+    padding: 10px;
+  }
+}
 </style>

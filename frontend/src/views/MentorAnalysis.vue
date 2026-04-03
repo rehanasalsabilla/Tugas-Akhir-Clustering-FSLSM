@@ -284,50 +284,394 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.analysis-container { padding: 40px 20px; max-width: 1200px; margin: 0 auto; }
-.header-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 20px; }
-.title-box h1 { margin: 0; color: #2C3E50; font-size: 1.8rem; }
-.btn-run { background: #2C3E50; color: white; border: none; padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+/* ===== Layout ===== */
+.analysis-container {
+  padding: 40px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
 
-/* LAYOUT SECTION */
-.section-title { font-size: 1.2rem; margin-bottom: 20px; color: #2C3E50; border-left: 5px solid #6C63FF; padding-left: 15px; }
-.composition-section { background: white; padding: 30px; border-radius: 15px; border: 1px solid #eee; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+/* ===== Header ===== */
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  border-bottom: 2px solid #eee;
+  padding-bottom: 20px;
+}
 
-/* PIE CHART GRID */
-.composition-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
-.canvas-wrapper-pie { height: 250px; position: relative; }
+.title-box h1 {
+  margin: 0;
+  color: var(--text-dark);
+  font-size: 1.8rem;
+}
 
-/* STATS LIST */
-.stat-item { display: flex; gap: 15px; margin-bottom: 15px; align-items: center; }
-.color-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; }
-.stat-info { flex: 1; }
-.stat-info .label { display: block; font-weight: bold; font-size: 0.9rem; color: #555; }
-.stat-info .value { font-size: 0.85rem; color: #888; margin-bottom: 5px; display: block; }
-.progress-bar { height: 6px; background: #eee; border-radius: 10px; overflow: hidden; }
-.fill { height: 100%; border-radius: 10px; }
+.title-box p {
+  color: #777;
+}
 
-/* BAR CHARTS */
-.charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 40px; }
-.chart-card { background: white; padding: 20px; border-radius: 15px; border: 1px solid #eee; box-shadow: 0 5px 15px rgba(0,0,0,0.03); }
-.chart-card h3 { text-align: center; font-size: 0.9rem; margin-bottom: 15px; color: #555; }
-.canvas-wrapper { height: 200px; }
+/* Button */
+.btn-run {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
 
-/* TABLE */
-.student-cluster-section { background: white; padding: 30px; border-radius: 15px; border: 1px solid #eee; margin-top: 40px; }
-.cluster-table { width: 100%; border-collapse: collapse; }
-.cluster-table th { background: #f8f9fa; padding: 12px; text-align: left; }
-.cluster-table td { padding: 12px; border-bottom: 1px solid #eee; }
-.badge-cluster { padding: 5px 12px; border-radius: 50px; font-weight: bold; font-size: 0.8rem; }
-.c-0 { background: #e0e7ff; color: #6C63FF; }
-.c-1 { background: #d1fae5; color: #00BFA6; }
-.c-2 { background: #fee2e2; color: #FF6B6B; }
+.btn-run:hover {
+  background: var(--primary-dark);
+}
 
-/* STATES */
-.empty-state, .loading-state { text-align: center; padding: 50px; background: #f9f9f9; border-radius: 15px; }
-.recommendation-card { background: #e0f2fe; border: 1px solid #bae6fd; color: #0369a1; padding: 15px; border-radius: 10px; margin-bottom: 30px; display: flex; gap: 10px; }
+/* ===== Section Title ===== */
+.section-title {
+  font-size: 1.2rem;
+  margin-bottom: 20px;
+  color: var(--text-dark);
+  border-left: 5px solid var(--primary);
+  padding-left: 12px;
+}
 
-/* RESPONSIVE */
+/* ===== Composition Section ===== */
+.composition-section {
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  border: 1px solid #eee;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+}
+
+/* Grid */
+.composition-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+/* Pie */
+.canvas-wrapper-pie {
+  height: 250px;
+  position: relative;
+}
+
+/* Stats */
+.stat-item {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 15px;
+  align-items: center;
+}
+
+.color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.stat-info {
+  flex: 1;
+}
+
+.stat-info .label {
+  font-weight: bold;
+  font-size: 0.9rem;
+  color: var(--text-dark);
+}
+
+.stat-info .value {
+  font-size: 0.85rem;
+  color: #777;
+  margin-bottom: 5px;
+}
+
+/* Progress */
+.progress-bar {
+  height: 6px;
+  background: #eee;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 10px;
+}
+
+/* ===== Charts ===== */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.chart-card {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid #eee;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+}
+
+.chart-card h3 {
+  text-align: center;
+  font-size: 0.9rem;
+  margin-bottom: 15px;
+  color: #555;
+}
+
+.canvas-wrapper {
+  height: 200px;
+}
+
+/* ===== Table ===== */
+.student-cluster-section {
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  border: 1px solid #eee;
+  margin-top: 40px;
+}
+
+.cluster-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cluster-table th {
+  background: #f9fafb;
+  padding: 12px;
+  text-align: left;
+}
+
+.cluster-table td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+/* Badge cluster (Genza style) */
+.badge-cluster {
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
+.c-0 {
+  background: #eef2ff;
+  color: var(--primary);
+}
+
+.c-1 {
+  background: #fff9e6;
+  color: #8a6d1f;
+}
+
+.c-2 {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* ===== Recommendation ===== */
+.recommendation-card {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: var(--primary-dark);
+  padding: 15px;
+  border-radius: 10px;
+  margin-bottom: 30px;
+  display: flex;
+  gap: 10px;
+}
+
+/* ===== States ===== */
+.empty-state,
+.loading-state {
+  text-align: center;
+  padding: 50px;
+  background: #f9fafb;
+  border-radius: 14px;
+}
+
+/* ===== Responsive ===== */
 @media (max-width: 768px) {
-  .composition-grid { grid-template-columns: 1fr; }
+  .composition-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===================================================== */
+/* =============== RESPONSIVE TAMBAHAN ================== */
+/* ===================================================== */
+
+/* ===== Tablet (<= 768px) ===== */
+@media (max-width: 768px) {
+
+  .header-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .title-box h1 {
+    font-size: 1.5rem;
+  }
+
+  .title-box p {
+    font-size: 0.9rem;
+  }
+
+  .btn-run {
+    width: 100%;
+    text-align: center;
+  }
+
+  .composition-section {
+    padding: 20px;
+  }
+
+  .composition-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .canvas-wrapper-pie {
+    height: 220px;
+  }
+
+  .stat-item {
+    gap: 10px;
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-card {
+    padding: 18px;
+  }
+
+  .canvas-wrapper {
+    height: 180px;
+  }
+
+  .student-cluster-section {
+    padding: 20px;
+  }
+
+  .cluster-table th,
+  .cluster-table td {
+    font-size: 0.9rem;
+    padding: 10px;
+  }
+
+  .recommendation-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+
+/* ===== Mobile (<= 480px) ===== */
+@media (max-width: 480px) {
+
+  .analysis-container {
+    padding: 20px 10px;
+  }
+
+  .title-box h1 {
+    font-size: 1.3rem;
+  }
+
+  .title-box p {
+    font-size: 0.85rem;
+  }
+
+  .section-title {
+    font-size: 1rem;
+  }
+
+  .btn-run {
+    padding: 10px;
+    font-size: 0.9rem;
+  }
+
+  .canvas-wrapper-pie {
+    height: 200px;
+  }
+
+  .canvas-wrapper {
+    height: 160px;
+  }
+
+  .stat-info .label {
+    font-size: 0.85rem;
+  }
+
+  .stat-info .value {
+    font-size: 0.75rem;
+  }
+
+  .progress-bar {
+    height: 5px;
+  }
+
+  .chart-card h3 {
+    font-size: 0.8rem;
+  }
+
+  .cluster-table th,
+  .cluster-table td {
+    font-size: 0.8rem;
+    padding: 8px;
+  }
+
+  .badge-cluster {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+
+  .empty-state,
+  .loading-state {
+    padding: 30px;
+    font-size: 0.9rem;
+  }
+
+  .recommendation-card {
+    font-size: 0.9rem;
+    padding: 12px;
+  }
+}
+
+
+/* ===== Mobile Kecil (<= 360px) ===== */
+@media (max-width: 360px) {
+
+  .title-box h1 {
+    font-size: 1.1rem;
+  }
+
+  .title-box p {
+    font-size: 0.75rem;
+  }
+
+  .btn-run {
+    font-size: 0.8rem;
+    padding: 8px;
+  }
+
+  .chart-card h3 {
+    font-size: 0.75rem;
+  }
+
+  .cluster-table th,
+  .cluster-table td {
+    font-size: 0.75rem;
+  }
 }
 </style>
