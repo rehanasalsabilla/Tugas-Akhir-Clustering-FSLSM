@@ -4,11 +4,11 @@
     <section class="hero">
       <div class="hero-content">
         <h1 class="animate-fade-up">
-          Genza Education Tulungagung - Kauman
+          Learning Style Mapping Website - FSLSM
         </h1>
 
         <p class="animate-fade-up delay-1">
-          <strong>Bimbel yang Aku Banget</strong>
+          <strong>Conduct learning style mapping to get learning strategies that suit each student's learning style</strong>
         </p>
 
         <div class="cta-buttons animate-fade-up delay-2">

@@ -83,7 +83,7 @@ const showNavbar = computed(() => {
     <header class="main-header" v-if="showNavbar">
       <div class="container header-content">
         <RouterLink to="/" class="logo">
-           <img src="@/assets/logo_genza.png" alt="Genza Education" />
+           <img src="@/assets/logo_it.png" alt="Genza Education" />
         </RouterLink>
 
         <nav class="main-nav">
