@@ -1,18 +1,24 @@
 import pandas as pd
 from .models import SkorDimensi
-from .ml.pipeline import run_pipeline, MLNotReadyError
+from .ml.experiment import run_experiment
 
 
 def jalankan_komparasi_clustering():
 
+    # ======================
+    # 1. AMBIL DATA
+    # ======================
     queryset = list(SkorDimensi.objects.all())
 
     if len(queryset) < 3:
         return {
             "status": "error",
-            "message": "Minimal 3 siswa"
+            "message": "Minimal 3 siswa untuk clustering"
         }
 
+    # ======================
+    # 2. BENTUK DATAFRAME
+    # ======================
     data = [
         [
             s.active_reflective,
@@ -28,17 +34,62 @@ def jalankan_komparasi_clustering():
         columns=["ActRef", "SenInt", "VisVer", "SeqGlo"]
     )
 
-    try:
-        hasil = run_pipeline(df)
+    # ======================
+    # 3. JALANKAN ML
+    # ======================
+    hasil = run_experiment(df)
 
-        return {
-            "status": "success",
-            "users": [s.user_id for s in queryset],
-            "result": hasil
-        }
+    users = [s.user_id for s in queryset]
 
-    except MLNotReadyError as e:
-        return {
-            "status": "not_ready",
-            "message": str(e)
-        }
+    best_algo = hasil["best_algorithm"]  # contoh: "KMEANS"
+    labels = hasil["labels"][best_algo.lower()]
+
+    # ======================
+    # 4. MAPPING USER → CLUSTER
+    # ======================
+    detail_siswa = []
+    cluster_count = {}
+
+    for i, user_id in enumerate(users):
+        cluster = int(labels[i])
+
+        # hitung jumlah per cluster
+        cluster_count[cluster] = cluster_count.get(cluster, 0) + 1
+
+        detail_siswa.append({
+            "user_id": user_id,
+            "cluster": cluster,
+            "kategori": f"Cluster {cluster}"
+        })
+
+    # ======================
+    # 5. KOMPOSISI KELAS
+    # ======================
+    total = len(users)
+    komposisi = []
+
+    for cluster, jumlah in cluster_count.items():
+        persen = round((jumlah / total) * 100, 2)
+
+        komposisi.append({
+            "label": f"Cluster {cluster}",
+            "jumlah": jumlah,
+            "persen": persen
+        })
+
+    # ======================
+    # 6. RETURN (SESUAI FRONTEND)
+    # ======================
+    return {
+        "status": "success",
+
+        "kmeans": hasil["kmeans"],
+        "fcm": hasil["fcm"],
+        "hdbscan": hasil["hdbscan"],
+
+        "best_algorithm": best_algo,
+
+        "detail_siswa": detail_siswa,
+        "komposisi_kelas": komposisi,
+        "rekomendasi": f"Model terbaik adalah {best_algo}"
+    }

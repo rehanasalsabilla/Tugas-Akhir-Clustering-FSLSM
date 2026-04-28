@@ -20,6 +20,11 @@ from .serializers import SkorDimensiSerializer, SkorSiswaSerializer, HasilCluste
 from django.contrib.auth import get_user_model
 User = get_user_model() 
 
+from .ml.experiment import run_experiment
+import pandas as pd
+from .services.interpretasi_fslsm import interpretasi_fslsm, deskripsi_gaya
+from .services.rekomendasi_belajar import generate_rekomendasi
+
 # --- VIEW 0: LOGIN CUSTOM (Supaya Frontend dapat Nama User) ---
 class CustomLoginView(ObtainAuthToken):
     def post(self, request, *args, **kwargs):
@@ -144,14 +149,13 @@ class JalankanAnalisisView(APIView):
         if request.user.role != "tutor":
             return Response({"error": "Forbidden"}, status=403)
 
-        # ⭐ MATIKAN semua session lama
+        # matikan session lama
         ClusteringSession.objects.update(is_active=False)
 
-        # ⭐ BUAT session baru (INI YANG KURANG)
-        session = ClusteringSession.objects.create(
-            is_active=True
-        )
+        # buat session baru
+        session = ClusteringSession.objects.create(is_active=True)
 
+        # jalankan ML + simpan ke DB
         hasil = jalankan_analisis(session)
 
         return Response(hasil)
@@ -165,30 +169,44 @@ class CekHasilClusteringSayaAPI(APIView):
         session = ClusteringSession.objects.filter(is_active=True).first()
 
         if not session:
-            return Response(
-                {"message": "Analisis belum dijalankan"},
-                status=status.HTTP_404_NOT_FOUND
+            return Response({"message": "Analisis belum tersedia"}, status=404)
+
+        # ambil hasil cluster siswa
+        try:
+            hasil_cluster = HasilClustering.objects.get(
+                user=request.user,
+                session=session,
+                algoritma=session.best_algorithm
             )
+        except HasilClustering.DoesNotExist:
+            return Response({"message": "Hasil belum tersedia"}, status=404)
 
-        qs = HasilClustering.objects.filter(
-            user=request.user,
-            session=session
-        )
+        # ambil skor FSLSM
+        try:
+            skor = SkorDimensi.objects.get(user=request.user)
+        except SkorDimensi.DoesNotExist:
+            return Response({"message": "Skor belum tersedia"}, status=404)
 
-        if not qs.exists():
-            return Response(
-                {"message": "Hasil belum tersedia"},
-                status=status.HTTP_404_NOT_FOUND
-            )
+        skor_data = {
+            "active_reflective": skor.active_reflective,
+            "sensing_intuitive": skor.sensing_intuitive,
+            "visual_verbal": skor.visual_verbal,
+            "sequential_global": skor.sequential_global
+        }
 
-        latest = {}
-        for row in qs:
-            if row.algoritma not in latest:
-                latest[row.algoritma] = row
+        # interpretasi
+        gaya = interpretasi_fslsm(skor_data)
+        deskripsi = deskripsi_gaya(gaya)
+        rekomendasi = generate_rekomendasi(gaya, hasil_cluster.label_cluster)
 
-        serializer = HasilClusteringMeSerializer(latest.values(), many=True)
-        return Response(serializer.data)
-    
+        return Response({
+            "cluster": hasil_cluster.label_cluster,
+            "gaya_belajar": gaya,
+            "penjelasan": deskripsi,
+            "skor": skor_data,
+            "rekomendasi": rekomendasi
+        })
+            
 class ILSQuestionView(APIView):
     permission_classes = [AllowAny] 
 
@@ -200,25 +218,29 @@ class LatestAnalysisView(APIView):
 
     def get(self, request):
 
-        session = ClusteringSession.objects.filter(is_active=True).first()
+        session = ClusteringSession.objects.filter(is_active=True).order_by('-created_at').first()
 
         if not session:
-            return Response({"message": "Belum ada analisis"}, status=404)
+            return Response({
+                "status": "empty",
+                "message": "Belum ada analisis"
+            }, status=404)
 
-        data = HasilClustering.objects.filter(session=session)
+        hasil_cluster = HasilClustering.objects.filter(
+            session=session,
+            algoritma=session.best_algorithm
+        )
 
-        hasil = []
-
-        for row in data:
-            hasil.append({
-                "user_id": row.user_id,
-                "algoritma": row.algoritma,
-                "cluster": row.label_cluster
-            })
+        detail = [
+            {
+                "user_id": h.user_id,
+                "cluster": h.label_cluster
+            }
+            for h in hasil_cluster
+        ]
 
         return Response({
-            "session_id": session.id,
+            "status": "success",
             "best_algorithm": session.best_algorithm,
-            "jumlah_data": data.count(),
-            "detail": hasil
+            "detail_siswa": detail
         })

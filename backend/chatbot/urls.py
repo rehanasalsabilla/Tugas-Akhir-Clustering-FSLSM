@@ -1,25 +1,40 @@
 from django.urls import path
 from .views import (
     CustomLoginView,
-    LatestAnalysisView,
     RegisterUserView,
-    SubmitKuesionerAPI, 
-    DaftarSkorSiswaView, 
+    SubmitKuesionerAPI,
+    DaftarSkorSiswaView,
     JalankanAnalisisView,
     CekHasilSayaAPI,
     CekHasilClusteringSayaAPI,
-    ILSQuestionView
+    ILSQuestionView,
+    LatestAnalysisView
 )
 
 urlpatterns = [
-    # Ganti path login lama dengan yang Custom
-    path('auth/login/', CustomLoginView.as_view(), name='api_login'), 
+
+    # ======================
+    # AUTH
+    # ======================
+    path('auth/login/', CustomLoginView.as_view(), name='api_login'),
     path('auth/register/', RegisterUserView.as_view(), name='api_register'),
+
+    # ======================
+    # KUESIONER
+    # ======================
+    path('questions/', ILSQuestionView.as_view(), name='questions'),
     path('submit/', SubmitKuesionerAPI.as_view(), name='submit-skor'),
-    path('list-siswa/', DaftarSkorSiswaView.as_view(), name='list-siswa'),
-    path('run-analysis/', JalankanAnalisisView.as_view(), name='run-analysis'),
+
+    # ======================
+    # SISWA (USER)
+    # ======================
     path('me/skor/', CekHasilSayaAPI.as_view(), name='me-skor'),
     path('me/hasil-cluster/', CekHasilClusteringSayaAPI.as_view(), name='me-hasil-cluster'),
-    path("questions/", ILSQuestionView.as_view()),
-    path("latest-analysis/", LatestAnalysisView.as_view()),
+
+    # ======================
+    # TUTOR (ANALISIS)
+    # ======================
+    path('list-siswa/', DaftarSkorSiswaView.as_view(), name='list-siswa'),
+    path('run-analysis/', JalankanAnalisisView.as_view(), name='run-analysis'),
+    path('latest-analysis/', LatestAnalysisView.as_view(), name='latest-analysis'),
 ]
