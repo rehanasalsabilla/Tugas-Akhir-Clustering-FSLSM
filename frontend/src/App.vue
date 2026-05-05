@@ -104,7 +104,6 @@ const showNavbar = computed(() => {
 
           <template v-if="userRole === 'tutor'">
             <RouterLink to="/tutor" class="nav-link">Dashboard</RouterLink>
-            <RouterLink to="/tutor/analisis" class="nav-link">Analisis</RouterLink>
             <button class="btn-logout" @click="handleLogout">Keluar</button>
           </template>
 

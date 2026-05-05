@@ -1,10 +1,11 @@
 <template>
   <div class="dashboard-container container">
     
+    <!-- HEADER -->
     <div class="dashboard-header">
       <div class="header-text">
         <h1>👋 Dashboard Tutor</h1>
-        <p>Kelola data siswa dan jalankan komparasi algoritma clustering.</p>
+        <p>Kelola data siswa dan jalankan analisis menggunakan model terbaik.</p>
       </div>
       <div class="user-profile">
         <div class="avatar">👨‍🏫</div>
@@ -15,6 +16,7 @@
       </div>
     </div>
 
+    <!-- TABS -->
     <div class="tabs">
       <button 
         v-for="tab in ['Overview', 'Data Siswa', 'Eksperimen ML']" 
@@ -26,27 +28,40 @@
       </button>
     </div>
 
+    <!-- ===================== OVERVIEW ===================== -->
     <div v-if="currentTab === 'Overview'" class="tab-content fade-in">
       <div class="stats-grid">
+
         <div class="stat-card purple">
           <h3>Total Siswa</h3>
           <div class="number">{{ totalSiswa }}</div>
           <small>Data responden masuk</small>
         </div>
+
         <div class="stat-card teal">
-          <h3>Algoritma</h3>
-          <div class="number">3</div>
-          <small>K-Means, FCM, HDBSCAN</small>
+          <h3>Model</h3>
+          <div class="number">
+            {{ analysisResult?.best_algorithm || '-' }}
+          </div>
+          <small v-if="analysisResult">
+            Model terbaik dari hasil clustering
+          </small>
+          <small v-else>
+            Belum ada analisis
+          </small>
         </div>
+
         <div class="stat-card orange">
           <h3>Session Aktif</h3>
           <span class="status-badge">
             {{ lastSession ? 'Session #' + lastSession : 'Belum ada' }}
           </span>
         </div>
+
       </div>
     </div>
 
+    <!-- ===================== DATA SISWA ===================== -->
     <div v-if="currentTab === 'Data Siswa'" class="tab-content fade-in">
       <div class="card-box">
         <div class="box-header">
@@ -57,33 +72,32 @@
         <div class="table-responsive">
           <table class="data-table">
             <thead>
-            <tr>
-              <th>No</th>
-              <th>Nama</th>
-              <th>Email</th>
-              <th>Tanggal Pengisian</th>
-              <th>Status</th>
-            </tr>
+              <tr>
+                <th>No</th>
+                <th>Nama</th>
+                <th>Email</th>
+                <th>Tanggal Pengisian</th>
+                <th>Status</th>
+              </tr>
             </thead>
+
             <tbody>
               <tr v-if="loading">
-                <td colspan="5" class="text-center">⏳ Sedang memuat data dari server...</td>
+                <td colspan="5" class="text-center">⏳ Sedang memuat data...</td>
               </tr>
               
               <tr v-else-if="studentData.length === 0">
-                <td colspan="5" class="text-center empty-state">Belum ada siswa yang mengisi kuesioner.</td>
+                <td colspan="5" class="text-center empty-state">
+                  Belum ada siswa yang mengisi kuesioner.
+                </td>
               </tr>
 
               <tr v-else v-for="(item, index) in studentData" :key="item.id">
                 <td>{{ index + 1 }}</td>
-                <td>
-                  <strong>{{ item.user.nama }}</strong>
-                </td>
+                <td><strong>{{ item.user.nama }}</strong></td>
                 <td>{{ item.user.email }}</td>
                 <td>{{ formatDate(item.tanggal_isi) }}</td>
-                <td>
-                  <span class="status-done">✅ Sudah Isi</span>
-                </td>
+                <td><span class="status-done">✅ Sudah Isi</span></td>
               </tr>
             </tbody>
           </table>
@@ -91,12 +105,14 @@
       </div>
     </div>
 
+    <!-- ===================== EKSPERIMEN ML ===================== -->
     <div v-if="currentTab === 'Eksperimen ML'" class="tab-content fade-in">
       
+      <!-- CONTROL -->
       <div class="control-panel">
         <div class="text">
-          <h3>🔬 Komparasi Algoritma</h3>
-          <p>Klik tombol untuk menjalankan analisis. Setelah itu, buka halaman visualisasi.</p>
+          <h3>🔬 Analisis Model</h3>
+          <p>Klik tombol untuk menjalankan analisis menggunakan model terbaik.</p>
         </div>
 
         <div class="actions">
@@ -104,61 +120,119 @@
             {{ isAnalyzing ? '⏳ Sedang Menganalisis...' : '▶ Jalankan Analisis' }}
           </button>
 
-          <RouterLink to="/tutor/analisis" class="btn-secondary">
-            📊 Visualisasi Analisis
-          </RouterLink>
+          <!-- ✅ FIX: tombol selalu ada -->
+          <button
+            @click="showVisualization = !showVisualization"
+            class="btn-secondary"
+          >
+            📊 {{ showVisualization ? 'Sembunyikan Visualisasi' : 'Visualisasi Analisis' }}
+          </button>
         </div>
       </div>
 
-      <div v-if="analysisResult" class="results-area">
+      <!-- ALERT -->
+      <div v-if="analysisResult && lastSession" class="results-area">
         <div class="alert-success">
-          ✅ <strong>Analisis Selesai!</strong> {{ analysisResult.rekomendasi }}
-        </div>
-        
-        <div class="research-table-container">
-          <h4>📋 Tabel Evaluasi Model (Real-Time Result)</h4>
-          <table class="comparison-table">
-            <thead>
-              <tr>
-                <th>Algoritma</th>
-                <th>Silhouette Score (Kualitas) ⬆</th>
-                <th>Davies-Bouldin (Error) ⬇</th>
-                <th>Waktu Eksekusi</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>K-Means</td>
-                <td>{{ analysisResult?.kmeans?.silhouette ?? '-' }}</td>
-                <td>{{ analysisResult?.kmeans?.dbi ?? '-' }}</td>
-                <td>{{ analysisResult?.kmeans?.time ?? '-' }}</td>
-              </tr>
-              
-              <tr>
-                <td>Fuzzy C-Means</td>
-                <td>{{ analysisResult?.fcm?.silhouette ?? '-' }}</td>
-                <td>{{ analysisResult?.fcm?.dbi ?? '-' }}</td>
-                <td>{{ analysisResult?.fcm?.time ?? '-' }}</td>
-              </tr>
-
-              <tr>
-                <td>HDBSCAN</td>
-                <td>{{ analysisResult?.hdbscan?.silhouette ?? '-' }}</td>
-                <td>{{ analysisResult?.hdbscan?.dbi ?? '-' }}</td>
-                <td>{{ analysisResult?.hdbscan?.time ?? '-' }}</td>
-              </tr>
-            </tbody>
-          </table>
+          ✅ <strong>Analisis Selesai!</strong> 
+          {{ 'Model terbaik: ' + (analysisResult?.best_algorithm || '-') }}
         </div>
       </div>
+
+      <!-- ================= VISUALISASI ================= -->
+      <div v-if="showVisualization" class="visualization-area">
+
+        <h4>📊 Visualisasi Analisis</h4>
+
+        <!-- ❗ BELUM ANALISIS -->
+        <div v-if="!analysisResult">
+          <p class="empty-chart-state">⚠️ Clustering belum dijalankan</p>
+        </div>
+
+        <!-- ✅ SUDAH ANALISIS -->
+        <div v-else>
+
+          <!-- PIE CHART -->
+          <div class="viz-card">
+            <div class="chart-header">
+              <h5>Komposisi Cluster</h5>
+              <span class="chart-subtitle">Distribusi siswa per cluster</span>
+            </div>
+
+            <div v-if="chartDataPie.labels.length" class="chart-wrap">
+              <Doughnut :data="chartDataPie" :options="chartOptionsPie" />
+            </div>
+
+            <p v-else class="empty-chart-state">
+              Data komposisi belum tersedia.
+            </p>
+          </div>
+
+          <!-- LIST SISWA -->
+          <div class="viz-card">
+            <h5>👥 Daftar Siswa per Cluster</h5>
+
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Cluster</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr v-for="(siswa, i) in analysisResult.detail_siswa" :key="i">
+                  <td>{{ siswa.nama }}</td>
+                  <td>{{ siswa.kategori }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ================= RESULT CARD ================= -->
+      <div v-if="analysisResult && lastSession" class="best-model-container">
+        <h4>🏆 Hasil Analisis dengan Best Model</h4>
+
+        <div class="model-results">
+
+          <div class="result-card model-best">
+            <h5>Model Terbaik</h5>
+            <div class="result-value">
+              {{ analysisResult?.best_algorithm ?? '-' }}
+            </div>
+          </div>
+          
+          <div class="result-card students-count">
+            <h5>Total Siswa</h5>
+            <div class="result-value">{{ totalSiswa }}</div>
+          </div>
+          
+          <div class="result-card clusters-count">
+            <h5>Jumlah Cluster</h5>
+            <div class="result-value">
+              {{ analysisResult?.total_cluster ?? '-' }}
+            </div>
+          </div>
+
+        </div>
+      </div>
+
     </div>
 
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import axios from 'axios'
+import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
+import { Doughnut } from 'vue-chartjs'
+
+ChartJS.register(ArcElement, Tooltip, Legend)
+
+const pieColors = ['#667eea', '#00bfa6', '#ff8a65', '#f06292', '#4db6ac', '#ffd54f']
 
 /* =========================
    BAGIAN 1 — DATA SISWA
@@ -166,6 +240,26 @@ import axios from 'axios'
 const studentData = ref([])
 const loading = ref(false)
 const totalSiswa = computed(() => studentData.value.length)
+const showVisualization = ref(false)
+const chartDataPie = ref({ labels: [], datasets: [] })
+const chartOptionsPie = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      position: 'bottom'
+    },
+    tooltip: {
+      callbacks: {
+        label(context) {
+          const label = context.label || ''
+          const value = context.raw ?? 0
+          return `${label}: ${value} siswa`
+        }
+      }
+    }
+  }
+}
 
 const fetchData = async () => {
   loading.value = true
@@ -204,6 +298,31 @@ const currentTab = ref('Overview')
 const isAnalyzing = ref(false)
 const analysisResult = ref(null)
 const lastSession = ref(null)
+
+const syncPieChartData = (result) => {
+  if (!result || !result.komposisi_kelas) return
+
+  const komposisi = result.komposisi_kelas 
+
+  console.log("RESULT:", result)
+
+  chartDataPie.value = {
+    labels: komposisi.map((item) => item.label),
+    datasets: [
+      {
+        data: komposisi.map((item) => item.jumlah),
+        backgroundColor: komposisi.map((_, index) => pieColors[index % pieColors.length]),
+        borderColor: '#ffffff',
+        borderWidth: 2,
+        hoverOffset: 6
+      }
+    ]
+  }
+}
+
+watch(analysisResult, (newResult) => {
+  syncPieChartData(newResult)
+}, { immediate: true })
 
 /* Ambil session clustering aktif dari backend */
 const fetchLatestAnalysis = async () => {
@@ -247,8 +366,6 @@ const runAnalysis = async () => {
       return
     }
 
-    alert("Analisis berhasil dijalankan")
-
     /* reload session terbaru */
     await fetchLatestAnalysis()
 
@@ -277,6 +394,47 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.visualization-area {
+  margin-top: 20px;
+}
+
+.viz-card {
+  background: #fff;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid #eee;
+  margin-bottom: 16px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.chart-header h5 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.chart-subtitle {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.chart-wrap {
+  position: relative;
+  height: 320px;
+}
+
+.empty-chart-state {
+  margin: 0;
+  color: #6b7280;
+  font-style: italic;
+}
+
 /* ===== Layout ===== */
 .dashboard-container {
   padding-top: 30px;
@@ -552,7 +710,66 @@ onMounted(() => {
   border: 1px solid #c7d2fe;
 }
 
-/* Table ML */
+/* Best Model Container */
+.best-model-container {
+  background: white;
+  padding: 25px;
+  border-radius: 14px;
+  border: 1px solid #eee;
+}
+
+.best-model-container h4 {
+  margin: 0 0 20px;
+  color: var(--text-dark);
+  font-size: 1.1rem;
+}
+
+.model-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 18px;
+}
+
+.result-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+}
+
+.result-card h5 {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.95;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.result-value {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.result-card.model-best {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  box-shadow: 0 4px 12px rgba(245, 87, 108, 0.15);
+}
+
+.result-card.students-count {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  box-shadow: 0 4px 12px rgba(79, 172, 254, 0.15);
+}
+
+.result-card.clusters-count {
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  box-shadow: 0 4px 12px rgba(67, 233, 123, 0.15);
+}
+
+/* Table ML (kept for compatibility, but no longer displayed) */
 .comparison-table {
   width: 100%;
   border-collapse: collapse;
@@ -656,6 +873,15 @@ onMounted(() => {
     font-size: 0.9rem;
     padding: 10px;
   }
+
+  .model-results {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+  }
+
+  .result-value {
+    font-size: 1.4rem;
+  }
 }
 
 
@@ -734,6 +960,24 @@ onMounted(() => {
   .comparison-table th,
   .comparison-table td {
     font-size: 0.8rem;
+  }
+
+  .best-model-container {
+    padding: 18px;
+  }
+
+  .model-results {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .result-card h5 {
+    font-size: 0.8rem;
+    margin-bottom: 10px;
+  }
+
+  .result-value {
+    font-size: 1.3rem;
   }
 }
 

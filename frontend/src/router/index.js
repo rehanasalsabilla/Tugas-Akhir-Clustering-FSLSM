@@ -7,7 +7,7 @@ import RegisterView from '../views/RegisterView.vue'
 import StudentHome from '../views/StudentHome.vue'
 import MentorDashboard from '../views/MentorDashboard.vue'
 import Chatbot from '../views/Chatbot.vue'
-import MentorAnalysis from '../views/MentorAnalysis.vue'
+// import MentorAnalysis from '../views/MentorAnalysis.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -52,12 +52,12 @@ const router = createRouter({
       meta: { requiresAuth: true, role: 'siswa' }
     },
 
-    {
-      path: '/tutor/analisis',
-      name: 'mentor-analysis',
-      component: MentorAnalysis,
-      meta: { requiresAuth: true, role: 'tutor' }
-    },
+    // {
+    //   path: '/tutor/analisis',
+    //   name: 'mentor-analysis',
+    //   component: MentorAnalysis,
+    //   meta: { requiresAuth: true, role: 'tutor' }
+    // },
   ]
 })
 

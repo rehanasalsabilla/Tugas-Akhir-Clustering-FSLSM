@@ -1,3 +1,5 @@
+from urllib import request
+
 from rest_framework.views import APIView
 from rest_framework import generics
 from rest_framework.response import Response
@@ -5,6 +7,8 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from .services.fslsm_scoring import hitung_fslsm
 from rest_framework.permissions import AllowAny
+from collections import Counter
+import traceback
 
 # --- TAMBAHAN PENTING UNTUK LOGIN (Supaya bisa kirim Username) ---
 from rest_framework.authtoken.views import ObtainAuthToken
@@ -13,15 +17,13 @@ from rest_framework.authtoken.models import Token
 from .data.ils_questions import ILS_QUESTIONS
 # -----------------------------------------------------------------
 
-from .services.clustering_service import jalankan_analisis
+from .services.inference_service import jalankan_best_model
 from .services.skor_service import simpan_skor
 from .models import SkorDimensi, HasilClustering, ClusteringSession
 from .serializers import SkorDimensiSerializer, SkorSiswaSerializer, HasilClusteringMeSerializer
 from django.contrib.auth import get_user_model
 User = get_user_model() 
 
-from .ml.experiment import run_experiment
-import pandas as pd
 from .services.interpretasi_fslsm import interpretasi_fslsm, deskripsi_gaya
 from .services.rekomendasi_belajar import generate_rekomendasi
 
@@ -146,19 +148,38 @@ class JalankanAnalisisView(APIView):
 
     def post(self, request):
 
-        if request.user.role != "tutor":
-            return Response({"error": "Forbidden"}, status=403)
+        try:
+            if request.user.role != "tutor":
+                return Response({"error": "Forbidden"}, status=403)
 
-        # matikan session lama
-        ClusteringSession.objects.update(is_active=False)
+            ClusteringSession.objects.update(is_active=False)
+            session = ClusteringSession.objects.create(is_active=True)
 
-        # buat session baru
-        session = ClusteringSession.objects.create(is_active=True)
+            hasil = jalankan_best_model(session)
 
-        # jalankan ML + simpan ke DB
-        hasil = jalankan_analisis(session)
+            if hasil.get("status") == "not_ready":
+                return Response(hasil, status=400)
 
-        return Response(hasil)
+            session.best_algorithm = "HDBSCAN"
+            session.save()
+
+            return Response({
+                "status": "success",
+                "session_id": session.id,
+                "best_algorithm": hasil.get("best_algorithm"),
+                "total_cluster": hasil.get("total_cluster"),
+                "komposisi_kelas": hasil.get("komposisi_kelas"),
+                "detail_siswa": hasil.get("detail_siswa", [])
+            })
+
+        except Exception as e:
+            print("\n========== ERROR BACKEND ==========")
+            traceback.print_exc()
+            print("===================================\n")
+
+            return Response({
+                "error": str(e)
+            }, status=500)
     
 # --- VIEW 5: UNTUK SISWA LIHAT HASIL CLUSTERING SENDIRI ---
 class CekHasilClusteringSayaAPI(APIView):
@@ -212,7 +233,7 @@ class ILSQuestionView(APIView):
 
     def get(self, request):
         return Response(ILS_QUESTIONS)
-    
+
 class LatestAnalysisView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -231,16 +252,58 @@ class LatestAnalysisView(APIView):
             algoritma=session.best_algorithm
         )
 
-        detail = [
-            {
-                "user_id": h.user_id,
-                "cluster": h.label_cluster
-            }
-            for h in hasil_cluster
-        ]
+        if not hasil_cluster.exists():
+            return Response({
+                "status": "empty",
+                "message": "Data cluster belum tersedia"
+            }, status=404)
+
+        # ======================
+        # KOMPOSISI
+        # ======================
+        labels = [h.label_cluster for h in hasil_cluster]
+        counter = Counter(labels)
+
+        komposisi = []
+        for k, v in counter.items():
+            if k == -1:
+                label_name = "Noise"
+            else:
+                label_name = f"Cluster {k}"
+
+            komposisi.append({
+                "label": label_name,
+                "jumlah": v
+            })
+
+        # ======================
+        # TOTAL CLUSTER (tanpa noise)
+        # ======================
+        cluster_labels = [k for k in counter.keys() if k != -1]
+
+        # ======================
+        # DETAIL SISWA
+        # ======================
+        detail_siswa = []
+
+        for h in hasil_cluster:
+
+            if h.label_cluster == -1:
+                kategori = "Noise"
+            else:
+                kategori = f"Cluster {h.label_cluster}"
+
+            detail_siswa.append({
+                "nama": h.user.first_name or h.user.username,
+                "cluster": h.label_cluster,
+                "kategori": kategori
+            })
 
         return Response({
             "status": "success",
+            "session_id": session.id,
             "best_algorithm": session.best_algorithm,
-            "detail_siswa": detail
+            "total_cluster": len(cluster_labels),
+            "komposisi_kelas": komposisi,
+            "detail_siswa": detail_siswa
         })
