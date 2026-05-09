@@ -1,40 +1,94 @@
 from django.urls import path
+
 from .views import (
+
+    # AUTH
     CustomLoginView,
     RegisterUserView,
+
+    # KUESIONER
+    ILSQuestionView,
     SubmitKuesionerAPI,
-    DaftarSkorSiswaView,
-    JalankanAnalisisView,
+
+    # SISWA
     CekHasilSayaAPI,
     CekHasilClusteringSayaAPI,
-    ILSQuestionView,
+
+    # TUTOR
+    DaftarSkorSiswaView,
+    JalankanAnalisisView,
     LatestAnalysisView
 )
 
+
 urlpatterns = [
 
-    # ======================
+    # =================================================
     # AUTH
-    # ======================
-    path('auth/login/', CustomLoginView.as_view(), name='api_login'),
-    path('auth/register/', RegisterUserView.as_view(), name='api_register'),
+    # =================================================
+    path(
+        'auth/login/',
+        CustomLoginView.as_view(),
+        name='api_login'
+    ),
 
-    # ======================
-    # KUESIONER
-    # ======================
-    path('questions/', ILSQuestionView.as_view(), name='questions'),
-    path('submit/', SubmitKuesionerAPI.as_view(), name='submit-skor'),
+    path(
+        'auth/register/',
+        RegisterUserView.as_view(),
+        name='api_register'
+    ),
 
-    # ======================
-    # SISWA (USER)
-    # ======================
-    path('me/skor/', CekHasilSayaAPI.as_view(), name='me-skor'),
-    path('me/hasil-cluster/', CekHasilClusteringSayaAPI.as_view(), name='me-hasil-cluster'),
 
-    # ======================
-    # TUTOR (ANALISIS)
-    # ======================
-    path('list-siswa/', DaftarSkorSiswaView.as_view(), name='list-siswa'),
-    path('run-analysis/', JalankanAnalisisView.as_view(), name='run-analysis'),
-    path('latest-analysis/', LatestAnalysisView.as_view(), name='latest-analysis'),
+    # =================================================
+    # KUESIONER FSLSM
+    # =================================================
+    path(
+        'questions/',
+        ILSQuestionView.as_view(),
+        name='questions'
+    ),
+
+    path(
+        'submit/',
+        SubmitKuesionerAPI.as_view(),
+        name='submit-skor'
+    ),
+
+
+    # =================================================
+    # SISWA
+    # =================================================
+    path(
+        'student/skor/',
+        CekHasilSayaAPI.as_view(),
+        name='student-skor'
+    ),
+
+    path(
+        'student/clustering/',
+        CekHasilClusteringSayaAPI.as_view(),
+        name='student-clustering'
+    ),
+
+
+    # =================================================
+    # TUTOR
+    # =================================================
+    path(
+        'tutor/students/',
+        DaftarSkorSiswaView.as_view(),
+        name='tutor-students'
+    ),
+
+    path(
+        'tutor/run-analysis/',
+        JalankanAnalisisView.as_view(),
+        name='tutor-run-analysis'
+    ),
+
+    path(
+        'tutor/latest-analysis/',
+        LatestAnalysisView.as_view(),
+        name='tutor-latest-analysis'
+    ),
 ]

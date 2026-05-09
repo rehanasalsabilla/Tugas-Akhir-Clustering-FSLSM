@@ -1,59 +1,135 @@
 from django.db import models
-from django.conf import settings 
+from django.conf import settings
 
+
+# =====================================================
+# SESSION ANALISIS CLUSTERING
+# =====================================================
 
 class ClusteringSession(models.Model):
-    created_at = models.DateTimeField(auto_now_add=True)
-    best_algorithm = models.CharField(max_length=50, null=True, blank=True)
-    is_active = models.BooleanField(default=True)
+
+    class Meta:
+
+        ordering = ["-created_at"]
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    best_algorithm = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True
+    )
+
+    silhouette_score = models.FloatField(
+        null=True,
+        blank=True
+    )
+
+    dbi_score = models.FloatField(
+        null=True,
+        blank=True
+    )
+
+    chi_score = models.FloatField(
+        null=True,
+        blank=True
+    )
+
+    is_active = models.BooleanField(
+        default=True
+    )
 
     def __str__(self):
-        return f"Session {self.id} - {self.best_algorithm}"
+
+        return (
+            f"Session {self.id} - "
+            f"{self.best_algorithm}"
+        )
+
+
+# =====================================================
+# SKOR DIMENSI FSLSM
+# =====================================================
 
 class SkorDimensi(models.Model):
-    """
-    Menyimpan hasil perhitungan skor FSLSM (-11 s.d +11).
-    Relasi: OneToOne ke User (Satu siswa hanya punya satu data skor)
-    """
-    # GANTI: responden -> user
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='skor')
-    
-    active_reflective = models.IntegerField(default=0)  # Processing
-    sensing_intuitive = models.IntegerField(default=0)  # Perception
-    visual_verbal = models.IntegerField(default=0)      # Input
-    sequential_global = models.IntegerField(default=0)  # Understanding
-    
-    tanggal_isi = models.DateTimeField(auto_now_add=True)
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="skor"
+    )
+
+    active_reflective = models.IntegerField(default=0)
+
+    sensing_intuitive = models.IntegerField(default=0)
+
+    visual_verbal = models.IntegerField(default=0)
+
+    sequential_global = models.IntegerField(default=0)
+
+    tanggal_isi = models.DateTimeField(
+        auto_now_add=True
+    )
 
     def __str__(self):
-        return f"Skor {self.user.username}"
+
+        return f"{self.user.username}"
+
+
+# =====================================================
+# HASIL CLUSTERING
+# =====================================================
 
 class HasilClustering(models.Model):
-    """Menyimpan hasil label cluster dari algoritma"""
 
-    ALGORITMA_CHOICES = [
-        ('KMEANS', 'K-Means++'),
-        ('FCM', 'Fuzzy C-Means'),
-        ('HDBSCAN', 'UMAP + HDBSCAN'),
-    ]
+    class Meta:
+
+        unique_together = (
+            "session",
+            "user"
+        )
+
+        ordering = ["label_cluster"]
 
     session = models.ForeignKey(
         ClusteringSession,
         on_delete=models.CASCADE,
-        related_name='hasil_cluster',
-        null=True,       # ← PENTING supaya migration aman
-        blank=True       # ← supaya data lama tidak error
+        related_name="hasil_cluster",
+        null=True,
+        blank=True
     )
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='hasil_cluster'
+        related_name="hasil_cluster"
     )
 
-    algoritma = models.CharField(max_length=10, choices=ALGORITMA_CHOICES)
+    algoritma = models.CharField(
+        max_length=50
+    )
+
     label_cluster = models.IntegerField()
-    waktu_clustering = models.DateTimeField(auto_now_add=True)
+
+    interpretasi = models.TextField(
+        null=True,
+        blank=True
+    )
+
+    rekomendasi = models.TextField(
+        null=True,
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
 
     def __str__(self):
-        return f"{self.user.username} - {self.get_algoritma_display()}: Cluster {self.label_cluster}"
+
+        return (
+            f"{self.user.username} - "
+            f"Cluster {self.label_cluster}"
+        )

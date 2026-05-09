@@ -1,11 +1,11 @@
-from urllib import request
 
+# from backend.chatbot import models
 from rest_framework.views import APIView
 from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
-from .services.fslsm_scoring import hitung_fslsm
+
 from rest_framework.permissions import AllowAny
 from collections import Counter
 import traceback
@@ -17,15 +17,14 @@ from rest_framework.authtoken.models import Token
 from .data.ils_questions import ILS_QUESTIONS
 # -----------------------------------------------------------------
 
-from .services.inference_service import jalankan_best_model
 from .services.skor_service import simpan_skor
 from .models import SkorDimensi, HasilClustering, ClusteringSession
-from .serializers import SkorDimensiSerializer, SkorSiswaSerializer, HasilClusteringMeSerializer
+from .serializers import SkorDimensiSerializer, SkorSiswaSerializer
 from django.contrib.auth import get_user_model
 User = get_user_model() 
 
-from .services.interpretasi_fslsm import interpretasi_fslsm, deskripsi_gaya
-from .services.rekomendasi_belajar import generate_rekomendasi
+
+from .services.pipeline_service import run_all_algorithms
 
 # --- VIEW 0: LOGIN CUSTOM (Supaya Frontend dapat Nama User) ---
 class CustomLoginView(ObtainAuthToken):
@@ -135,175 +134,525 @@ class CekHasilSayaAPI(APIView):
 
 # --- VIEW 3: UNTUK TUTOR LIHAT SEMUA DATA (Kode Baru) ---
 class DaftarSkorSiswaView(generics.ListAPIView):
-    """
-    API ini mengambil SEMUA data siswa untuk ditampilkan di Dashboard Tutor.
-    """
-    queryset = SkorDimensi.objects.all().order_by('-tanggal_isi') # Urutkan dari yang terbaru
+
     serializer_class = SkorSiswaSerializer
+
     permission_classes = [IsAuthenticated]
 
+    def get_queryset(self):
+
+        if self.request.user.role != "tutor":
+
+            return SkorDimensi.objects.none()
+
+        return (
+
+            SkorDimensi.objects
+
+            .all()
+
+            .order_by('-tanggal_isi')
+        )
+
 # --- VIEW 4: TRIGGER ANALISIS ML ---
+
 class JalankanAnalisisView(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
 
         try:
+
+            # =========================================
+            # VALIDASI ROLE
+            # =========================================
             if request.user.role != "tutor":
-                return Response({"error": "Forbidden"}, status=403)
 
-            ClusteringSession.objects.update(is_active=False)
-            session = ClusteringSession.objects.create(is_active=True)
+                return Response({
+                    "status": "error",
+                    "message": "Akses ditolak"
+                }, status=403)
 
-            hasil = jalankan_best_model(session)
+            # =========================================
+            # NONAKTIFKAN SESSION LAMA
+            # =========================================
+            ClusteringSession.objects.update(
+                is_active=False
+            )
 
-            if hasil.get("status") == "not_ready":
-                return Response(hasil, status=400)
+            # =========================================
+            # JALANKAN PIPELINE ML
+            # =========================================
+            hasil = run_all_algorithms()
 
-            session.best_algorithm = "HDBSCAN"
-            session.save()
+            # =========================================
+            # VALIDASI HASIL PIPELINE
+            # =========================================
+            if hasil.get("status") != "success":
 
+                return Response(
+                    hasil,
+                    status=400
+                )
+
+            # =========================================
+            # AMBIL DATA SUMMARY
+            # =========================================
+            summary = hasil.get("summary", {})
+
+            best_algorithm = summary.get(
+                "best_model",
+                "Unknown"
+            )
+
+            total_siswa = summary.get(
+                "total_siswa",
+                0
+            )
+
+            total_cluster = summary.get(
+                "total_cluster",
+                0
+            )
+
+            # =========================================
+            # EVALUATION
+            # =========================================
+            evaluation = hasil.get(
+                "evaluation",
+                {}
+            )
+
+            silhouette_score = evaluation.get(
+                "silhouette"
+            )
+
+            dbi_score = evaluation.get(
+                "dbi"
+            )
+
+            chi_score = evaluation.get(
+                "chi"
+            )
+
+            # =========================================
+            # BUAT SESSION BARU
+            # =========================================
+            session = ClusteringSession.objects.create(
+
+                best_algorithm=best_algorithm,
+
+                silhouette_score=silhouette_score,
+
+                dbi_score=dbi_score,
+
+                chi_score=chi_score,
+
+                is_active=True
+            )
+
+            # =========================================
+            # AMBIL DATA SISWA
+            # =========================================
+            students = hasil.get(
+                "students",
+                []
+            )
+
+            # =========================================
+            # HAPUS HASIL CLUSTERING LAMA
+            # =========================================
+            HasilClustering.objects.all().delete()
+
+            # =========================================
+            # SIMPAN HASIL CLUSTERING
+            # =========================================
+            for item in students:
+
+                try:
+
+                    user_obj = User.objects.get(
+                        id=item["user_id"]
+                    )
+
+                    HasilClustering.objects.create(
+
+                        session=session,
+
+                        user=user_obj,
+
+                        algoritma=best_algorithm,
+
+                        label_cluster=item["cluster"],
+
+                        interpretasi=item[
+                            "interpretasi"
+                        ],
+
+                        rekomendasi=item[
+                            "rekomendasi"
+                        ]
+                    )
+
+                except User.DoesNotExist:
+
+                    print(
+                        f"User tidak ditemukan: "
+                        f"{item['user_id']}"
+                    )
+
+                    continue
+
+            # =========================================
+            # RESPONSE FINAL UNTUK FE
+            # =========================================
             return Response({
+
                 "status": "success",
-                "session_id": session.id,
-                "best_algorithm": hasil.get("best_algorithm"),
-                "total_cluster": hasil.get("total_cluster"),
-                "komposisi_kelas": hasil.get("komposisi_kelas"),
-                "detail_siswa": hasil.get("detail_siswa", [])
+
+                "message":
+                    "Analisis clustering berhasil",
+
+                "session_id":
+                    session.id,
+
+                "summary": {
+
+                    "best_model":
+                        best_algorithm,
+
+                    "total_siswa":
+                        total_siswa,
+
+                    "total_cluster":
+                        total_cluster
+                },
+
+                "evaluation": {
+                    "silhouette":
+                        silhouette_score,
+
+                    "dbi":
+                        dbi_score,
+
+                    "chi":
+                        chi_score
+                },
+
+                "clusters":
+                    hasil.get("clusters", []),
+
+                "students":
+                    students
             })
 
         except Exception as e:
-            print("\n========== ERROR BACKEND ==========")
-            traceback.print_exc()
-            print("===================================\n")
 
-            return Response({
-                "error": str(e)
-            }, status=500)
+            import traceback
+
+            print(traceback.format_exc())
+
+            return Response(
+                {
+                    "status": "error",
+                    "message": str(e)
+                },
+                status=400
+            )
     
 # --- VIEW 5: UNTUK SISWA LIHAT HASIL CLUSTERING SENDIRI ---
+# =====================================================
+# VIEW: SISWA MELIHAT HASIL CLUSTERING SENDIRI
+# =====================================================
+
 class CekHasilClusteringSayaAPI(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
 
-        session = ClusteringSession.objects.filter(is_active=True).first()
-
-        if not session:
-            return Response({"message": "Analisis belum tersedia"}, status=404)
-
-        # ambil hasil cluster siswa
         try:
-            hasil_cluster = HasilClustering.objects.get(
-                user=request.user,
-                session=session,
-                algoritma=session.best_algorithm
-            )
-        except HasilClustering.DoesNotExist:
-            return Response({"message": "Hasil belum tersedia"}, status=404)
 
-        # ambil skor FSLSM
-        try:
-            skor = SkorDimensi.objects.get(user=request.user)
-        except SkorDimensi.DoesNotExist:
-            return Response({"message": "Skor belum tersedia"}, status=404)
+            # =============================================
+            # AMBIL SESSION AKTIF TERBARU
+            # =============================================
+            session = ClusteringSession.objects.filter(
+                is_active=True
+            ).order_by(
+                "-created_at"
+            ).first()
 
-        skor_data = {
-            "active_reflective": skor.active_reflective,
-            "sensing_intuitive": skor.sensing_intuitive,
-            "visual_verbal": skor.visual_verbal,
-            "sequential_global": skor.sequential_global
-        }
+            if not session:
 
-        # interpretasi
-        gaya = interpretasi_fslsm(skor_data)
-        deskripsi = deskripsi_gaya(gaya)
-        rekomendasi = generate_rekomendasi(gaya, hasil_cluster.label_cluster)
+                return Response({
+                    "status": "empty",
+                    "message": "Belum ada analisis clustering"
+                }, status=404)
 
-        return Response({
-            "cluster": hasil_cluster.label_cluster,
-            "gaya_belajar": gaya,
-            "penjelasan": deskripsi,
-            "skor": skor_data,
-            "rekomendasi": rekomendasi
-        })
-            
+            # =============================================
+            # AMBIL HASIL CLUSTER SISWA
+            # =============================================
+            try:
+
+                hasil_cluster = HasilClustering.objects.get(
+                    user=request.user,
+                    session=session
+                )
+
+            except HasilClustering.DoesNotExist:
+
+                return Response({
+                    "status": "empty",
+                    "message": "Hasil clustering belum tersedia"
+                }, status=404)
+
+            # =============================================
+            # AMBIL SKOR FSLSM SISWA
+            # =============================================
+            try:
+
+                skor = SkorDimensi.objects.get(
+                    user=request.user
+                )
+
+            except SkorDimensi.DoesNotExist:
+
+                return Response({
+                    "status": "empty",
+                    "message": "Skor FSLSM belum tersedia"
+                }, status=404)
+
+            # =============================================
+            # FORMAT SKOR
+            # =============================================
+            skor_data = {
+
+                "active_reflective":
+                    skor.active_reflective,
+
+                "sensing_intuitive":
+                    skor.sensing_intuitive,
+
+                "visual_verbal":
+                    skor.visual_verbal,
+
+                "sequential_global":
+                    skor.sequential_global
+            }
+
+            # =============================================
+            # RESPONSE FINAL
+            # =============================================
+            return Response({
+
+                "status": "success",
+
+                "best_model":
+                    session.best_algorithm,
+
+                "cluster":
+                    hasil_cluster.label_cluster,
+
+                "interpretasi":
+                    hasil_cluster.interpretasi,
+
+                "rekomendasi":
+                    hasil_cluster.rekomendasi,
+
+                "skor":
+                    skor_data
+            })
+
+        except Exception as e:
+
+            print("\n========== ERROR STUDENT CLUSTER ==========")
+
+            traceback.print_exc()
+
+            print("===========================================\n")
+
+            return Response({
+
+                "status": "error",
+
+                "message": str(e)
+
+            }, status=500)
+        
 class ILSQuestionView(APIView):
     permission_classes = [AllowAny] 
 
     def get(self, request):
         return Response(ILS_QUESTIONS)
 
+# =====================================================
+# VIEW: DASHBOARD TUTOR (LATEST ANALYSIS)
+# =====================================================
+
 class LatestAnalysisView(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
 
-        session = ClusteringSession.objects.filter(is_active=True).order_by('-created_at').first()
+        try:
 
-        if not session:
+            # =============================================
+            # VALIDASI ROLE
+            # =============================================
+            if request.user.role != "tutor":
+
+                return Response({
+                    "status": "error",
+                    "message": "Akses ditolak"
+                }, status=403)
+
+            # =============================================
+            # AMBIL SESSION AKTIF TERBARU
+            # =============================================
+            session = ClusteringSession.objects.filter(
+                is_active=True
+            ).order_by(
+                "-created_at"
+            ).first()
+
+            if not session:
+
+                return Response({
+                    "status": "empty",
+                    "message": "Belum ada analisis clustering"
+                }, status=404)
+
+            # =============================================
+            # AMBIL HASIL CLUSTERING
+            # =============================================
+            hasil_cluster = HasilClustering.objects.filter(
+                session=session
+            ).select_related("user")
+
+            if not hasil_cluster.exists():
+
+                return Response({
+                    "status": "empty",
+                    "message": "Data clustering belum tersedia"
+                }, status=404)
+
+            # =============================================
+            # DETAIL SISWA
+            # =============================================
+            detail_siswa = []
+
+            for item in hasil_cluster:
+
+                detail_siswa.append({
+
+                    "user_id":
+                        item.user.id,
+
+                    "nama":
+                        item.user.first_name
+                        or item.user.username,
+
+                    "cluster":
+                        item.label_cluster,
+
+                    "interpretasi":
+                        item.interpretasi,
+
+                    "rekomendasi":
+                        item.rekomendasi
+                })
+
+            # =============================================
+            # KOMPOSISI CLUSTER
+            # =============================================
+            counter = Counter([
+                h.label_cluster
+                for h in hasil_cluster
+            ])
+
+            cluster_summary = []
+
+            for cluster_id, total in counter.items():
+
+                sample = hasil_cluster.filter(
+                    label_cluster=cluster_id
+                ).first()
+
+                cluster_summary.append({
+
+                    "cluster":
+                        int(cluster_id),
+
+                    "jumlah_siswa":
+                        int(total),
+
+                    "interpretasi":
+                        sample.interpretasi
+                        if sample else "-",
+
+                    "rekomendasi":
+                        sample.rekomendasi
+                        if sample else "-"
+                })
+
+            # =============================================
+            # RESPONSE FINAL
+            # =============================================
             return Response({
-                "status": "empty",
-                "message": "Belum ada analisis"
-            }, status=404)
 
-        hasil_cluster = HasilClustering.objects.filter(
-            session=session,
-            algoritma=session.best_algorithm
-        )
+                "status": "success",
 
-        if not hasil_cluster.exists():
-            return Response({
-                "status": "empty",
-                "message": "Data cluster belum tersedia"
-            }, status=404)
+                "summary": {
 
-        # ======================
-        # KOMPOSISI
-        # ======================
-        labels = [h.label_cluster for h in hasil_cluster]
-        counter = Counter(labels)
+                    "session_id":
+                        session.id,
 
-        komposisi = []
-        for k, v in counter.items():
-            if k == -1:
-                label_name = "Noise"
-            else:
-                label_name = f"Cluster {k}"
+                    "best_model":
+                        session.best_algorithm,
 
-            komposisi.append({
-                "label": label_name,
-                "jumlah": v
+                    "total_siswa":
+                        hasil_cluster.count(),
+
+                    "total_cluster":
+                        len(cluster_summary),
+
+                    "created_at":
+                        session.created_at
+                },
+
+                "evaluation": {
+
+                    "silhouette":
+                        session.silhouette_score,
+
+                    "dbi":
+                        session.dbi_score,
+
+                    "chi":
+                        session.chi_score
+                },
+
+                "clusters":
+                    cluster_summary,
+
+                "students":
+                    detail_siswa
             })
 
-        # ======================
-        # TOTAL CLUSTER (tanpa noise)
-        # ======================
-        cluster_labels = [k for k in counter.keys() if k != -1]
+        except Exception as e:
 
-        # ======================
-        # DETAIL SISWA
-        # ======================
-        detail_siswa = []
+            print("\n========== ERROR LATEST ANALYSIS ==========")
 
-        for h in hasil_cluster:
+            traceback.print_exc()
 
-            if h.label_cluster == -1:
-                kategori = "Noise"
-            else:
-                kategori = f"Cluster {h.label_cluster}"
+            print("===========================================\n")
 
-            detail_siswa.append({
-                "nama": h.user.first_name or h.user.username,
-                "cluster": h.label_cluster,
-                "kategori": kategori
-            })
+            return Response({
 
-        return Response({
-            "status": "success",
-            "session_id": session.id,
-            "best_algorithm": session.best_algorithm,
-            "total_cluster": len(cluster_labels),
-            "komposisi_kelas": komposisi,
-            "detail_siswa": detail_siswa
-        })
+                "status": "error",
+
+                "message": str(e)
+
+            }, status=500)

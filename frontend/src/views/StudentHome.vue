@@ -14,7 +14,10 @@
           <div class="icon-area">🤖</div>
           <div class="text-area">
             <h3>Cek Gaya Belajar FSLSM</h3>
-            <p>Jawab 44 pertanyaan sederhana untuk mengetahui apakah kamu tipe Visual, Auditori, atau lainnya.</p>
+            <p>
+              Jawab 44 pertanyaan sederhana untuk mengetahui
+              kecenderungan gaya belajar berdasarkan model FSLSM.
+            </p>
           </div>
           <button @click="goToChatbot" class="btn-start">
             📝 Mulai Tes Sekarang
@@ -48,7 +51,7 @@
 
     <!-- ⭐ BARU → Tutor belum menjalankan clustering -->
     <div v-else-if="analisisBelumAda" class="alert info">
-      📊 Tutor belum menjalankan proses analisis clustering.
+      📊 Tutor belum menjalankan analisis gaya belajar siswa.
     </div>
 
     <!-- Sudah isi tapi belum ada hasil -->
@@ -60,24 +63,39 @@
     <div v-else class="hasil-area">
 
       <div class="badge-success">
-        ✅ Hasil tersedia (Update terakhir: {{ lastUpdated }})
+        ✅ Hasil analisis gaya belajar tersedia
       </div>
+      
+      <div class="hasil-final-card">
 
-      <div class="hasil-grid">
-        <div class="hasil-item" v-for="(h, i) in hasilList" :key="i">
-          <div class="algo">{{ h.algoritma_display || h.algoritma }}</div>
-          <div class="cluster">
-            Cluster: <strong>{{ h.label_cluster }}</strong>
-          </div>
-          <div class="time">
-            {{ formatDate(h.waktu_clustering) }}
-          </div>
+        <div class="result-emoji">
+          🎓
         </div>
+
+        <div class="cluster-badge">
+          {{ hasil.cluster_name }}
+        </div>
+
+      <h3 class="learning-label">
+        {{ hasil.label }}
+      </h3>
+
+      <div class="desc-box">
+        <h4>📘 Interpretasi Gaya Belajar</h4>
+        <p>{{ hasil.interpretasi }}</p>
       </div>
 
-      <small class="hint">
-        Catatan: Cluster ini adalah hasil pembagian kelompok belajar. Detail rekomendasi akan ditambahkan setelah finalisasi sistem.
-      </small>
+      <div class="rekom-box">
+        <h4>🎯 Rekomendasi Belajar</h4>
+        <p>{{ hasil.rekomendasi }}</p>
+      </div>
+
+    </div>
+
+    <small class="hint">
+      Hasil ini membantu memahami kecenderungan gaya belajar
+      agar proses belajar menjadi lebih efektif.
+    </small>
 
     </div>
 
@@ -114,7 +132,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 
@@ -130,8 +148,7 @@ const sudahIsi = ref(false)
 const adaHasil = ref(false)
 const analisisBelumAda = ref(false)
 
-const hasilList = ref([])
-const lastUpdated = ref('-')
+const hasil = ref(null)
 
 const API = `${import.meta.env.VITE_API_URL}/api/v1`
 
@@ -154,8 +171,7 @@ const loadMyData = async () => {
   sudahIsi.value = false
   adaHasil.value = false
   analisisBelumAda.value = false
-  hasilList.value = []
-  lastUpdated.value = '-'
+  hasil.value = null
 
   const token = localStorage.getItem('userToken')
 
@@ -180,30 +196,22 @@ const loadMyData = async () => {
   }
 
   // ========================
-  // AMBIL HASIL CLUSTERING
+  // AMBIL Hasil Analisis Gaya Belajar
   // ========================
   try {
 
     const res = await axios.get(`${API}/me/hasil-cluster/`, { headers })
 
-    if (Array.isArray(res.data) && res.data.length > 0) {
+      if (res.data) {
 
-      hasilList.value = res.data
-      adaHasil.value = true
+    hasil.value = res.data
 
-      const latest = hasilList.value
-        .map(x => x.waktu_clustering)
-        .filter(Boolean)
-        .sort()
-        .slice(-1)[0]
+    adaHasil.value = true
 
-      lastUpdated.value = latest ? formatDate(latest) : '-'
+  } else {
 
-    } else {
-
-      adaHasil.value = false
-
-    }
+    adaHasil.value = false
+  }
 
   } catch (e) {
 
@@ -214,7 +222,7 @@ const loadMyData = async () => {
 
     } else {
 
-      errorText.value = 'Terjadi error mengambil hasil clustering'
+      errorText.value = 'Terjadi error mengambil Hasil Analisis Gaya Belajar'
 
     }
 
@@ -237,8 +245,18 @@ onMounted(() => {
   loadMyData()
 
   // ⭐ AUTO REFRESH REALTIME
-  setInterval(loadMyData, 15000)
+  refreshInterval = setInterval(
+    loadMyData,
+    30000
+  )
 
+})
+
+// ✅ Cleanup saat komponen dihancurkan
+onUnmounted(() => {
+  if (refreshInterval) {
+    clearInterval(refreshInterval)
+  }
 })
 </script>
 
@@ -269,6 +287,15 @@ onMounted(() => {
   position: relative;
   z-index: 10;
   margin-bottom: 50px;
+}
+
+.hasil-final-card {
+  text-align: center;
+}
+
+.result-emoji {
+  font-size: 3rem;
+  margin-bottom: 10px;
 }
 
 .card-box {
@@ -394,43 +421,6 @@ onMounted(() => {
   font-weight: 600;
 }
 
-/* Grid hasil */
-.hasil-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.hasil-item {
-  background: #ffffff;
-  border: 1px solid #eee;
-  border-radius: 14px;
-  padding: 14px;
-  transition: 0.2s;
-}
-
-.hasil-item:hover {
-  border-color: var(--primary);
-}
-
-/* Text */
-.algo {
-  font-weight: 800;
-  color: var(--primary);
-  margin-bottom: 6px;
-}
-
-.cluster {
-  color: var(--text-dark);
-  margin-bottom: 4px;
-}
-
-.time {
-  color: #888;
-  font-size: 0.85rem;
-}
-
 .hint {
   color: #888;
   display: block;
@@ -527,10 +517,6 @@ onMounted(() => {
     gap: 10px;
   }
 
-  .hasil-grid {
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  }
-
   .info-grid {
     gap: 15px;
   }
@@ -592,22 +578,6 @@ onMounted(() => {
     font-size: 0.85rem;
   }
 
-  .hasil-item {
-    padding: 12px;
-  }
-
-  .algo {
-    font-size: 0.9rem;
-  }
-
-  .cluster {
-    font-size: 0.9rem;
-  }
-
-  .time {
-    font-size: 0.75rem;
-  }
-
   .info-section h3 {
     font-size: 1.2rem;
   }
@@ -650,4 +620,26 @@ onMounted(() => {
     font-size: 0.8rem;
   }
 }
+
+
+.learning-label {
+  font-size: 1.8rem;
+  margin-bottom: 20px;
+  color: var(--primary);
+}
+
+.desc-box,
+.rekom-box {
+  background: #f9fafb;
+  padding: 18px;
+  border-radius: 12px;
+  margin-top: 14px;
+}
+
+.desc-box h4,
+.rekom-box h4 {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
 </style>

@@ -5,7 +5,7 @@
     <div class="dashboard-header">
       <div class="header-text">
         <h1>👋 Dashboard Tutor</h1>
-        <p>Kelola data siswa dan jalankan analisis menggunakan model terbaik.</p>
+        <p>Kelola data siswa dan analisis kelompok gaya belajar siswa.</p>
       </div>
       <div class="user-profile">
         <div class="avatar">👨‍🏫</div>
@@ -19,7 +19,7 @@
     <!-- TABS -->
     <div class="tabs">
       <button 
-        v-for="tab in ['Overview', 'Data Siswa', 'Eksperimen ML']" 
+        v-for="tab in ['Overview', 'Data Siswa', 'Analisis Gaya Belajar']" 
         :key="tab"
         :class="{ active: currentTab === tab }"
         @click="currentTab = tab"
@@ -41,7 +41,7 @@
         <div class="stat-card teal">
           <h3>Model</h3>
           <div class="number">
-            {{ analysisResult?.best_algorithm || '-' }}
+            {{ analysisResult?.summary?.best_model || '-' }}
           </div>
           <small v-if="analysisResult">
             Model terbaik dari hasil clustering
@@ -105,14 +105,14 @@
       </div>
     </div>
 
-    <!-- ===================== EKSPERIMEN ML ===================== -->
-    <div v-if="currentTab === 'Eksperimen ML'" class="tab-content fade-in">
+    <!-- ===================== Analisis Gaya Belajar ===================== -->
+    <div v-if="currentTab === 'Analisis Gaya Belajar'" class="tab-content fade-in">
       
       <!-- CONTROL -->
       <div class="control-panel">
         <div class="text">
-          <h3>🔬 Analisis Model</h3>
-          <p>Klik tombol untuk menjalankan analisis menggunakan model terbaik.</p>
+          <h3>📊 Analisis Gaya Belajar</h3>
+          <p>Klik tombol untuk menjalankan analisis kelompok gaya belajar siswa secara otomatis.</p>
         </div>
 
         <div class="actions">
@@ -130,11 +130,16 @@
         </div>
       </div>
 
+      <div v-if="isAnalyzing" class="analysis-loading">
+        <div class="loader"></div>
+        <p>Sedang menjalankan analisis clustering...</p>
+      </div>
+
       <!-- ALERT -->
       <div v-if="analysisResult && lastSession" class="results-area">
         <div class="alert-success">
-          ✅ <strong>Analisis Selesai!</strong> 
-          {{ 'Model terbaik: ' + (analysisResult?.best_algorithm || '-') }}
+          ✅ <strong>Analisis selesai!</strong>
+          Hasil clustering gaya belajar siswa berhasil dibuat.
         </div>
       </div>
 
@@ -149,7 +154,7 @@
         </div>
 
         <!-- ✅ SUDAH ANALISIS -->
-        <div v-else>
+        <div v-else class="visualization-grid">
 
           <!-- PIE CHART -->
           <div class="viz-card">
@@ -167,6 +172,10 @@
             </p>
           </div>
 
+          <p class="chart-total">
+            Total siswa: {{ analysisResult?.summary?.total_siswa || 0 }}
+          </p>
+
           <!-- LIST SISWA -->
           <div class="viz-card">
             <h5>👥 Daftar Siswa per Cluster</h5>
@@ -176,13 +185,32 @@
                 <tr>
                   <th>Nama</th>
                   <th>Cluster</th>
+                  <th>Gaya Belajar</th>
+                  <th>Rekomendasi</th>
                 </tr>
               </thead>
 
               <tbody>
-                <tr v-for="(siswa, i) in analysisResult.detail_siswa" :key="i">
+                <tr v-if="!analysisResult?.students?.length">
+                  <td colspan="4" class="text-center">
+                    Belum ada hasil clustering.
+                  </td>
+                </tr>
+              
+                <tr
+                  v-for="(siswa, i) in analysisResult?.students"
+                  :key="siswa.user_id || i"
+                >
                   <td>{{ siswa.nama }}</td>
-                  <td>{{ siswa.kategori }}</td>
+                  <td>
+                    {{ siswa.cluster_name }}
+                  </td>
+                  <td>
+                    {{ siswa.label }}
+                  </td>
+                  <td>
+                    {{ siswa.rekomendasi }}
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -191,16 +219,17 @@
         </div>
       </div>
 
-      <!-- ================= RESULT CARD ================= -->
-      <div v-if="analysisResult && lastSession" class="best-model-container">
-        <h4>🏆 Hasil Analisis dengan Best Model</h4>
+      <!-- ================= RESULT INFO ================= -->
+      <div v-if="analysisResult" class="best-model-container">
+
+        <h4>📊 Ringkasan Hasil Analisis </h4>
 
         <div class="model-results">
 
           <div class="result-card model-best">
             <h5>Model Terbaik</h5>
             <div class="result-value">
-              {{ analysisResult?.best_algorithm ?? '-' }}
+              {{ analysisResult?.summary?.best_model || '-' }}
             </div>
           </div>
           
@@ -212,11 +241,12 @@
           <div class="result-card clusters-count">
             <h5>Jumlah Cluster</h5>
             <div class="result-value">
-              {{ analysisResult?.total_cluster ?? '-' }}
+              {{ analysisResult?.summary?.total_cluster || 0 }}
             </div>
           </div>
 
         </div>
+
       </div>
 
     </div>
@@ -267,7 +297,7 @@ const fetchData = async () => {
     const token = localStorage.getItem('userToken')
 
     const response = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/v1/list-siswa/`,
+      `${import.meta.env.VITE_API_URL}/api/v1/tutor/students/`,
       { headers: { Authorization: `Token ${token}` } }
     )
 
@@ -299,29 +329,40 @@ const isAnalyzing = ref(false)
 const analysisResult = ref(null)
 const lastSession = ref(null)
 
-const syncPieChartData = (result) => {
-  if (!result || !result.komposisi_kelas) return
+const syncPieChartData = () => {
 
-  const komposisi = result.komposisi_kelas 
+  if (!analysisResult.value?.clusters) return
 
-  console.log("RESULT:", result)
+  const clusters = analysisResult.value.clusters
 
   chartDataPie.value = {
-    labels: komposisi.map((item) => item.label),
+
+    labels: clusters.map(
+      c => c.cluster_name
+    ),
+
     datasets: [
       {
-        data: komposisi.map((item) => item.jumlah),
-        backgroundColor: komposisi.map((_, index) => pieColors[index % pieColors.length]),
-        borderColor: '#ffffff',
-        borderWidth: 2,
-        hoverOffset: 6
+        data: clusters.map(
+          c => c.jumlah_siswa
+        ),
+
+        backgroundColor: clusters.map(
+          (_, i) => pieColors[i % pieColors.length]
+        ),
+
+        borderColor: '#fff',
+
+        borderWidth: 2
       }
     ]
   }
 }
 
-watch(analysisResult, (newResult) => {
-  syncPieChartData(newResult)
+watch(analysisResult, () => {
+
+  syncPieChartData()
+
 }, { immediate: true })
 
 /* Ambil session clustering aktif dari backend */
@@ -332,7 +373,7 @@ const fetchLatestAnalysis = async () => {
   try {
 
     const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/v1/latest-analysis/`,
+      `${import.meta.env.VITE_API_URL}/api/v1/tutor/latest-analysis/`,
       { headers: { Authorization: `Token ${token}` } }
     )
 
@@ -356,7 +397,7 @@ const runAnalysis = async () => {
     const token = localStorage.getItem('userToken')
 
     const response = await axios.post(
-      `${import.meta.env.VITE_API_URL}/api/v1/run-analysis/`,
+      `${import.meta.env.VITE_API_URL}/api/v1/tutor/run-analysis/`,
       {},
       { headers: { Authorization: `Token ${token}` } }
     )
@@ -373,11 +414,15 @@ const runAnalysis = async () => {
 
     console.error("Gagal analisis:", error)
 
-    if (error.response && error.response.data.error) {
-      alert("Gagal: " + error.response.data.error)
-    } else {
-      alert("Terjadi kesalahan koneksi")
-    }
+  if (error.response && error.response.data.message) {
+
+    alert("Gagal: " + error.response.data.message)
+
+  } else {
+
+    alert("Terjadi kesalahan koneksi")
+
+  }
 
   } finally {
 
@@ -769,25 +814,6 @@ onMounted(() => {
   box-shadow: 0 4px 12px rgba(67, 233, 123, 0.15);
 }
 
-/* Table ML (kept for compatibility, but no longer displayed) */
-.comparison-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 15px;
-}
-
-.comparison-table th {
-  background: #f9fafb;
-  padding: 12px;
-  text-align: left;
-  border-bottom: 2px solid #ddd;
-}
-
-.comparison-table td {
-  padding: 12px;
-  border-bottom: 1px solid #eee;
-}
-
 /* Animation */
 .fade-in {
   animation: fadeIn 0.3s ease-out;
@@ -866,12 +892,6 @@ onMounted(() => {
   .btn-secondary {
     padding: 10px 18px;
     font-size: 0.9rem;
-  }
-
-  .comparison-table th,
-  .comparison-table td {
-    font-size: 0.9rem;
-    padding: 10px;
   }
 
   .model-results {
@@ -957,11 +977,6 @@ onMounted(() => {
     width: 100%;
   }
 
-  .comparison-table th,
-  .comparison-table td {
-    font-size: 0.8rem;
-  }
-
   .best-model-container {
     padding: 18px;
   }
@@ -1008,4 +1023,70 @@ onMounted(() => {
     font-size: 1.4rem;
   }
 }
+
+.visualization-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 992px) {
+  .visualization-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.viz-card {
+  transition: 0.2s ease;
+}
+
+.viz-card:hover {
+  transform: translateY(-2px);
+}
+
+.status-badge {
+  display: inline-block;
+}
+
+.viz-card .data-table {
+  min-width: 700px;
+}
+
+.viz-card {
+  overflow-x: auto;
+}
+
+.chart-total {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.analysis-loading {
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  padding: 30px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.loader {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #eee;
+  border-top: 4px solid #667eea;
+  border-radius: 50%;
+  margin: 0 auto 15px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 </style>
