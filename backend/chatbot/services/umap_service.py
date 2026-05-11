@@ -19,8 +19,13 @@ def run_umap(
 
     metric="euclidean",
 
-    random_state=42
+    random_state=42,
+
+    densmap=False,
+
+    verbose=False
 ):
+
     """
     Jalankan UMAP dimensionality reduction.
 
@@ -29,44 +34,75 @@ def run_umap(
     - UMAP + FCM
     - UMAP + DBSCAN
     - UMAP + HDBSCAN
+
+    Parameters:
+    ----------
+    X_scaled : np.ndarray
+        Input feature hasil preprocessing
+
+    n_neighbors : int
+        Jumlah neighbor UMAP
+
+    min_dist : float
+        Minimum distance embedding
+
+    n_components : int
+        Jumlah dimensi output
+
+    metric : str
+        Distance metric
+
+    random_state : int
+        Seed reproducibility
+
+    densmap : bool
+        Density-preserving UMAP
+
+    verbose : bool
+        Logging UMAP
     """
 
     try:
 
-        # =============================================
+        # =================================================
         # CONVERT NUMPY
-        # =============================================
+        # =================================================
+
         X_scaled = np.array(X_scaled)
 
-        # =============================================
+        # =================================================
         # VALIDASI DATA
-        # =============================================
+        # =================================================
+
         if len(X_scaled) < 3:
 
             raise ValueError(
                 "Minimal 3 data untuk menjalankan UMAP"
             )
 
-        # =============================================
+        # =================================================
         # VALIDASI NaN
-        # =============================================
+        # =================================================
+
         if np.isnan(X_scaled).any():
 
             raise ValueError(
                 "Data mengandung NaN"
             )
 
-        # =============================================
+        # =================================================
         # ADAPTIVE NEIGHBOR
-        # =============================================
+        # =================================================
+
         adaptive_neighbors = min(
             n_neighbors,
             len(X_scaled) - 1
         )
 
-        # =============================================
+        # =================================================
         # BUILD UMAP
-        # =============================================
+        # =================================================
+
         reducer = umap.UMAP(
 
             n_neighbors=adaptive_neighbors,
@@ -77,28 +113,56 @@ def run_umap(
 
             metric=metric,
 
-            random_state=random_state
+            random_state=random_state,
+
+            transform_seed=random_state,
+
+            densmap=densmap,
+
+            verbose=verbose
         )
 
-        # =============================================
+        # =================================================
         # FIT TRANSFORM
-        # =============================================
+        # =================================================
+
         X_umap = reducer.fit_transform(
             X_scaled
         )
 
-        # =============================================
+        # =================================================
+        # EMBEDDING STATS
+        # =================================================
+
+        embedding_mean = np.mean(
+            X_umap,
+            axis=0
+        ).tolist()
+
+        embedding_std = np.std(
+            X_umap,
+            axis=0
+        ).tolist()
+
+        # =================================================
         # LOGGING
-        # =============================================
+        # =================================================
+
         print(
+
             f"[UMAP] "
+
             f"Input Shape={X_scaled.shape} | "
-            f"Output Shape={X_umap.shape}"
+
+            f"Output Shape={X_umap.shape} | "
+
+            f"Neighbors={adaptive_neighbors}"
         )
 
-        # =============================================
+        # =================================================
         # RETURN FINAL
-        # =============================================
+        # =================================================
+
         return {
 
             "embedding":
@@ -118,11 +182,26 @@ def run_umap(
                 "n_neighbors":
                     adaptive_neighbors,
 
+                "min_dist":
+                    min_dist,
+
                 "n_components":
                     n_components,
 
                 "metric":
-                    metric
+                    metric,
+
+                "random_state":
+                    random_state,
+
+                "densmap":
+                    densmap,
+
+                "embedding_mean":
+                    embedding_mean,
+
+                "embedding_std":
+                    embedding_std
             }
         }
 

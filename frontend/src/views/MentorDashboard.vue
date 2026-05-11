@@ -51,12 +51,28 @@
           </small>
         </div>
 
-        <div class="stat-card orange">
-          <h3>Session Aktif</h3>
-          <span class="status-badge">
-            {{ lastSession ? 'Session #' + lastSession : 'Belum ada' }}
-          </span>
-        </div>
+<div class="stat-card orange">
+  <h3>Session Aktif</h3>
+  
+  <div class="status-display">
+
+  <span
+    v-if="sessionId"
+    class="status-badge"
+  >
+    Session #{{ sessionId }}
+  </span>
+
+  <span
+    v-else
+    class="status-empty"
+  >
+    Belum ada
+  </span>
+
+</div>
+
+</div>
 
       </div>
     </div>
@@ -136,7 +152,7 @@
       </div>
 
       <!-- ALERT -->
-      <div v-if="analysisResult && lastSession" class="results-area">
+      <div v-if="analysisResult" class="results-area">
         <div class="alert-success">
           ✅ <strong>Analisis selesai!</strong>
           Hasil clustering gaya belajar siswa berhasil dibuat.
@@ -203,10 +219,10 @@
                 >
                   <td>{{ siswa.nama }}</td>
                   <td>
-                    {{ siswa.cluster_name }}
+                    Cluster {{ siswa.cluster }}
                   </td>
                   <td>
-                    {{ siswa.label }}
+                    {{ siswa.interpretasi }}
                   </td>
                   <td>
                     {{ siswa.rekomendasi }}
@@ -327,7 +343,16 @@ const formatDate = (dateString) => {
 const currentTab = ref('Overview')
 const isAnalyzing = ref(false)
 const analysisResult = ref(null)
-const lastSession = ref(null)
+
+const sessionId = computed(() => {
+
+  return (
+    analysisResult.value?.summary?.session_id ||
+    analysisResult.value?.session_id ||
+    null
+  )
+
+})
 
 const syncPieChartData = () => {
 
@@ -338,7 +363,7 @@ const syncPieChartData = () => {
   chartDataPie.value = {
 
     labels: clusters.map(
-      c => c.cluster_name
+      c => `Cluster ${c.cluster}`
     ),
 
     datasets: [
@@ -374,15 +399,34 @@ const fetchLatestAnalysis = async () => {
 
     const res = await axios.get(
       `${import.meta.env.VITE_API_URL}/api/v1/tutor/latest-analysis/`,
-      { headers: { Authorization: `Token ${token}` } }
+      {
+        headers: {
+          Authorization: `Token ${token}`
+        }
+      }
     )
 
     analysisResult.value = res.data
-    lastSession.value = res.data.session_id
+
+    console.log(
+      "SESSION ID FINAL:",
+      analysisResult.value.summary.session_id
+    )
+
+    console.log("FULL RESPONSE:", res.data)
+
+    console.log(
+      "SESSION:",
+      res.data?.summary?.session_id
+    )
 
   } catch (e) {
 
-    console.log("Belum ada session clustering")
+  analysisResult.value = null
+
+  console.log(
+    "Belum ada session clustering"
+  )
 
   }
 }

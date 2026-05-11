@@ -13,27 +13,39 @@ from sklearn.metrics import (
 
 def evaluate_clustering(X, labels):
 
+    """
+    Hitung:
+    - Silhouette Score
+    - Davies Bouldin Index
+    - Calinski Harabasz Index
+
+    Noise (-1) otomatis di-exclude.
+    """
+
     labels = np.array(labels)
 
     # =================================================
     # FILTER NOISE
     # =================================================
+
     mask = labels != -1
 
     X_clean = X[mask]
     labels_clean = labels[mask]
 
     # =================================================
-    # VALIDASI MINIMAL CLUSTER
+    # VALIDASI MINIMAL 2 CLUSTER
     # =================================================
+
     unique_labels = np.unique(labels_clean)
 
-    if len(unique_labels) <= 1:
+    if len(unique_labels) < 2:
 
         return {
             "silhouette": None,
             "dbi": None,
-            "chi": None
+            "chi": None,
+            "note": "Kurang dari 2 cluster valid"
         }
 
     try:
@@ -62,7 +74,9 @@ def evaluate_clustering(X, labels):
                 round(float(dbi), 4),
 
             "chi":
-                round(float(chi), 4)
+                round(float(chi), 4),
+
+            "note": None
         }
 
     except Exception as e:
@@ -70,9 +84,14 @@ def evaluate_clustering(X, labels):
         print(f"[EVALUATION ERROR] {str(e)}")
 
         return {
+
             "silhouette": None,
+
             "dbi": None,
-            "chi": None
+
+            "chi": None,
+
+            "note": str(e)
         }
 
 
@@ -111,41 +130,44 @@ def noise_statistics(labels):
 
     total = len(labels)
 
-    noise_percentage = (
-
-        round(noise_count / total, 4)
-
-        if total > 0 else 0
-    )
-
     return {
 
         "noise_count":
             noise_count,
 
         "noise_percentage":
-            noise_percentage
+            round(noise_count / total, 4)
+
+            if total > 0 else 0.0
     }
 
 
 # =====================================================
-# PILIH BEST MODEL
+# SELECT BEST MODEL
+# IDENTIK DENGAN NOTEBOOK
 # =====================================================
 
 def select_best_model(results):
 
     """
-    PRIORITAS PEMILIHAN:
+    Formula IDENTIK dengan notebook Kaggle/Colab:
 
-    1. Silhouette tertinggi
-    2. DBI terendah
-    3. CHI tertinggi
-    4. Noise terkecil
+    score =
+        silhouette
+        - (dbi / max_dbi)
+        + (chi / max_chi)
+
+    Tujuan:
+    - silhouette tinggi
+    - dbi rendah
+    - chi tinggi
     """
 
-    best_algorithm = None
+    # =================================================
+    # FILTER MODEL VALID
+    # =================================================
 
-    best_score = -999999
+    valid_models = {}
 
     for algo_name, result in results.items():
 
@@ -166,78 +188,89 @@ def select_best_model(results):
             "chi"
         )
 
-        extra = result.get(
-            "extra",
-            {}
-        )
-
-        noise = extra.get(
-            "noise",
-            {}
-        )
-
-        noise_percentage = noise.get(
-            "noise_percentage",
-            0
-        )
-
-        # =============================================
-        # SKIP INVALID
-        # =============================================
-        if silhouette is None:
+        # skip invalid
+        if None in (
+            silhouette,
+            dbi,
+            chi
+        ):
             continue
 
-        # =============================================
-        # NORMALISASI CHI
-        # agar tidak overpower
-        # =============================================
-        chi_scaled = chi / 1000
+        valid_models[algo_name] = {
 
-        # =============================================
-        # COMPOSITE SCORE
-        # =============================================
-        composite_score = (
-
-            (silhouette * 0.5)
-
-            - (dbi * 0.2)
-
-            + (chi_scaled * 0.2)
-
-            - (noise_percentage * 0.1)
-        )
-
-        print(
-            f"[EVALUATION] {algo_name} | "
-            f"Score={round(composite_score,4)} | "
-            f"SI={silhouette} | "
-            f"DBI={dbi} | "
-            f"CHI={chi} | "
-            f"Noise={noise_percentage}"
-        )
-
-        # =============================================
-        # PILIH TERBAIK
-        # =============================================
-        if composite_score > best_score:
-
-            best_score = composite_score
-
-            best_algorithm = algo_name
+            "silhouette": silhouette,
+            "dbi": dbi,
+            "chi": chi
+        }
 
     # =================================================
-    # FALLBACK
+    # VALIDASI
     # =================================================
-    if best_algorithm is None:
+
+    if not valid_models:
 
         raise ValueError(
             "Tidak ada model clustering valid"
         )
 
+    # =================================================
+    # NORMALISASI
+    # =================================================
+
+    max_dbi = max(
+        m["dbi"]
+
+        for m in valid_models.values()
+    ) or 1
+
+    max_chi = max(
+        m["chi"]
+
+        for m in valid_models.values()
+    ) or 1
+
+    # =================================================
+    # HITUNG SCORE
+    # =================================================
+
+    scores = {}
+
+    for algo_name, metric in valid_models.items():
+
+        score = (
+
+            metric["silhouette"]
+
+            - (metric["dbi"] / max_dbi)
+
+            + (metric["chi"] / max_chi)
+        )
+
+        score = round(float(score), 4)
+
+        scores[algo_name] = score
+
+        print(
+            f"[MODEL] {algo_name} | "
+            f"Score={score} | "
+            f"SI={metric['silhouette']} | "
+            f"DBI={metric['dbi']} | "
+            f"CHI={metric['chi']}"
+        )
+
+    # =================================================
+    # AMBIL TERBAIK
+    # =================================================
+
+    best_algorithm = max(
+        scores,
+        key=scores.get
+    )
+
     print(
         f"\n[BEST MODEL] "
-        f"{best_algorithm} "
-        f"| SCORE={round(best_score,4)}"
+        f"{best_algorithm} | "
+        f"SCORE={scores[best_algorithm]}"
     )
 
     return best_algorithm

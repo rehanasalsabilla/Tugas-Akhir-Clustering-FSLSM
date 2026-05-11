@@ -11,7 +11,7 @@ from ..models import SkorDimensi
 from .preprocessing import preprocess_pipeline
 
 # =====================================================
-# CLUSTERING ALGORITHMS
+# CLUSTERING
 # =====================================================
 
 from .clustering.kmeans_service import (
@@ -54,6 +54,56 @@ from .umap_service import (
     run_umap
 )
 
+# =====================================================
+# BEST CONFIGURATION
+# HASIL NOTEBOOK / KAGGLE
+# =====================================================
+
+BEST_CONFIG = {
+
+    "kmeans_scaled": {
+        "n_clusters": 2,
+        "init": "k-means++",
+        "n_init": 10,
+        "max_iter": 300,
+        "random_state": 42,
+    },
+
+    "kmeans_umap": {
+        "n_clusters": 7,
+        "init": "k-means++",
+        "n_init": 10,
+        "max_iter": 300,
+        "random_state": 42,
+    },
+
+    "fcm": {
+        "n_clusters": 2,
+        "m": 2.0,
+        "error": 0.005,
+        "maxiter": 1000,
+        "seed": 42,
+    },
+
+    "dbscan": {
+        "eps": 1.0,
+        "min_samples": 3,
+    },
+
+    "hdbscan": {
+        "min_cluster_size": 5,
+        "min_samples": 3,
+        "prediction_data": True,
+    },
+
+    "umap": {
+        "n_neighbors": 15,
+        "min_dist": 0.1,
+        "n_components": 2,
+        "random_state": 42,
+    }
+}
+
 
 # =====================================================
 # MAIN PIPELINE
@@ -61,28 +111,13 @@ from .umap_service import (
 
 def run_all_algorithms():
 
-    """
-    MAIN ML ORCHESTRATOR
-
-    FLOW:
-    1. Load data
-    2. Preprocessing
-    3. Run 4 algoritma non-UMAP
-    4. Run UMAP
-    5. Run 4 algoritma UMAP
-    6. Evaluasi seluruh algoritma
-    7. Pilih best model
-    8. Generate interpretasi cluster
-    9. Build response final frontend
-    """
-
     try:
 
         # =================================================
-        # 1. LOAD DATA SISWA
+        # LOAD DATA
         # =================================================
-        students = list(
 
+        students = list(
             SkorDimensi.objects
             .select_related("user")
             .all()
@@ -92,320 +127,171 @@ def run_all_algorithms():
 
             return {
                 "status": "error",
-                "message":
-                    "Minimal 3 siswa diperlukan"
+                "message": "Minimal 3 siswa diperlukan"
             }
 
         # =================================================
-        # 2. PREPROCESSING
+        # PREPROCESSING
         # =================================================
-        try:
 
-            (
-                X_scaled,
-                X_raw,
-                student_info,
-                scaler,
-                summary
-            ) = preprocess_pipeline(
-                students
-            )
+        (
+            X_scaled,
+            X_raw,
+            student_info,
+            scaler,
+            summary
+        ) = preprocess_pipeline(students)
 
-        except Exception as e:
-
-            return {
-                "status": "error",
-                "message":
-                    f"Gagal preprocessing: {str(e)}"
-            }
-
-        # =================================================
-        # 3. NON UMAP ALGORITHMS
-        # =================================================
         results = {}
 
-        try:
-
-            # =============================================
-            # KMEANS++
-            # =============================================
-            results["KMeans++"] = (
-                run_kmeans_pipeline(
-                    X_scaled
-                )
-            )
-
-            # =============================================
-            # FCM
-            # =============================================
-            results["FCM"] = (
-                run_fcm_pipeline(
-                    X_scaled
-                )
-            )
-
-            # =============================================
-            # DBSCAN
-            # =============================================
-            results["DBSCAN"] = (
-                run_dbscan_pipeline(
-                    X_scaled
-                )
-            )
-
-            # =============================================
-            # HDBSCAN
-            # =============================================
-            results["HDBSCAN"] = (
-                run_hdbscan_pipeline(
-                    X_scaled
-                )
-            )
-
-        except Exception as e:
-
-            return {
-                "status": "error",
-                "message":
-                    f"Gagal clustering non-UMAP: {str(e)}"
-            }
-
         # =================================================
-        # 4. UMAP
+        # NON UMAP
         # =================================================
-        try:
 
-            umap_result = run_umap(
-                X_scaled
-            )
+        results["KMeans++"] = run_kmeans_pipeline(
+            X_scaled,
+            **BEST_CONFIG["kmeans_scaled"]
+        )
 
-            X_umap = umap_result["embedding"]
+        results["FCM"] = run_fcm_pipeline(
+            X_scaled,
+            **BEST_CONFIG["fcm"]
+        )
 
-        except Exception as e:
+        results["DBSCAN"] = run_dbscan_pipeline(
+            X_scaled,
+            **BEST_CONFIG["dbscan"]
+        )
 
-            return {
-                "status": "error",
-                "message":
-                    f"Gagal menjalankan UMAP: {str(e)}"
-            }
-
-        # =================================================
-        # 5. UMAP ALGORITHMS
-        # =================================================
-        try:
-
-            # =============================================
-            # UMAP + KMEANS++
-            # =============================================
-            results["UMAP + KMeans++"] = (
-                run_kmeans_pipeline(
-                    X_umap
-                )
-            )
-
-            print("KMEANS UMAP BERHASIL")
-
-            # =============================================
-            # UMAP + FCM
-            # =============================================
-            results["UMAP + FCM"] = (
-                run_fcm_pipeline(
-                    X_umap
-                )
-            )
-
-            print("FCM UMAP BERHASIL")
-
-            # =============================================
-            # UMAP + DBSCAN
-            # =============================================
-            results["UMAP + DBSCAN"] = (
-                run_dbscan_pipeline(
-                    X_umap
-                )
-            )
-
-            print("DBSCAN UMAP BERHASIL")
-
-            # =============================================
-            # UMAP + HDBSCAN
-            # =============================================
-            results["UMAP + HDBSCAN"] = (
-                run_hdbscan_pipeline(
-                    X_umap
-                )
-            )
-
-            print("HDBSCAN UMAP BERHASIL")
-
-        except Exception as e:
-
-            return {
-                "status": "error",
-                "message":
-                    f"Gagal clustering UMAP: {str(e)}"
-            }
-
-        except Exception as e:
-
-            return {
-                "status": "error",
-                "message":
-                    f"Gagal clustering UMAP: {str(e)}"
-            }
-
-        # =================================================
-        # 6. SELECT BEST MODEL
-        # =================================================
-        try:
-
-            best_algorithm = (
-                select_best_model(
-                    results
-                )
-            )
-
-        except Exception as e:
-
-            return {
-                "status": "error",
-                "message":
-                    f"Gagal memilih best model: {str(e)}"
-            }
-
-        # =================================================
-        # 7. AMBIL BEST RESULT
-        # =================================================
-        best_result = results[
-            best_algorithm
-        ]
-
-        labels = np.array(
-            best_result["labels"]
+        results["HDBSCAN"] = run_hdbscan_pipeline(
+            X_scaled,
+            **BEST_CONFIG["hdbscan"]
         )
 
         # =================================================
-        # 8. INTERPRETASI CLUSTER
+        # UMAP
         # =================================================
-        try:
 
-            cluster_interpretation = (
-                generate_cluster_interpretation(
-                    X_raw=X_raw,
-                    labels=labels
-                )
+        umap_result = run_umap(
+            X_scaled,
+            **BEST_CONFIG["umap"]
+        )
+
+        X_umap = umap_result["embedding"]
+
+        # =================================================
+        # UMAP + ALGORITHMS
+        # =================================================
+
+        results["UMAP + KMeans++"] = run_kmeans_pipeline(
+            X_umap,
+            **BEST_CONFIG["kmeans_umap"]
+        )
+
+        results["UMAP + FCM"] = run_fcm_pipeline(
+            X_umap,
+            **BEST_CONFIG["fcm"]
+        )
+
+        results["UMAP + DBSCAN"] = run_dbscan_pipeline(
+            X_umap,
+            **BEST_CONFIG["dbscan"]
+        )
+
+        results["UMAP + HDBSCAN"] = run_hdbscan_pipeline(
+            X_umap,
+            **BEST_CONFIG["hdbscan"]
+        )
+
+        # =================================================
+        # BEST MODEL
+        # =================================================
+
+        best_algorithm = select_best_model(results)
+
+        best_result = results[best_algorithm]
+
+        labels = np.array(best_result["labels"])
+
+        # =================================================
+        # INTERPRETASI
+        # =================================================
+
+        cluster_interpretation = (
+            generate_cluster_interpretation(
+                X_raw=X_raw,
+                labels=labels
             )
-
-        except Exception as e:
-
-            return {
-                "status": "error",
-                "message":
-                    f"Gagal interpretasi cluster: {str(e)}"
-            }
+        )
 
         # =================================================
-        # 9. BUILD DETAIL SISWA
+        # BUILD STUDENT DETAIL
         # =================================================
+
         detail_siswa = []
 
-        for student, label in zip(
-            student_info,
-            labels
-        ):
+        for student, label in zip(student_info, labels):
 
             cluster_id = int(label)
 
-            # =============================================
-            # HANDLE NOISE
-            # =============================================
             if cluster_id == -1:
 
                 detail_siswa.append({
 
-                    "user_id":
-                        student["user_id"],
+                    "user_id": student["user_id"],
+                    "nama": student["nama"],
+                    "email": student["email"],
 
-                    "nama":
-                        student["nama"],
+                    "cluster": -1,
 
-                    "email":
-                        student["email"],
+                    "cluster_name": "Noise / Outlier",
 
-                    "cluster":
-                        -1,
-
-                    "cluster_name":
-                        "Noise / Outlier",
-
-                    "label":
-                        "Tidak Terklasifikasi",
+                    "label": "Tidak Terklasifikasi",
 
                     "interpretasi":
-                        "Siswa tidak masuk ke cluster tertentu.",
+                        "Siswa tidak masuk cluster tertentu.",
 
                     "rekomendasi":
                         "Perlu observasi tambahan.",
 
-                    "profile":
-                        None
+                    "profile": None
                 })
 
                 continue
 
-            # =============================================
-            # AMBIL INTERPRETASI CLUSTER
-            # =============================================
-            cluster_info = (
-                cluster_interpretation.get(
-                    cluster_id,
-                    {}
-                )
+            cluster_info = cluster_interpretation.get(
+                cluster_id,
+                {}
             )
 
             detail_siswa.append({
 
-                "user_id":
-                    student["user_id"],
+                "user_id": student["user_id"],
+                "nama": student["nama"],
+                "email": student["email"],
 
-                "nama":
-                    student["nama"],
-
-                "email":
-                    student["email"],
-
-                "cluster":
-                    cluster_id,
+                "cluster": cluster_id,
 
                 "cluster_name":
-                    cluster_info.get(
-                        "cluster_name"
-                    ),
+                    cluster_info.get("cluster_name"),
 
                 "label":
-                    cluster_info.get(
-                        "label"
-                    ),
+                    cluster_info.get("label"),
 
                 "interpretasi":
-                    cluster_info.get(
-                        "deskripsi"
-                    ),
+                    cluster_info.get("deskripsi"),
 
                 "rekomendasi":
-                    cluster_info.get(
-                        "rekomendasi"
-                    ),
+                    cluster_info.get("rekomendasi"),
 
                 "profile":
-                    cluster_info.get(
-                        "profile"
-                    )
+                    cluster_info.get("profile")
             })
 
         # =================================================
-        # 10. CLUSTER SUMMARY
+        # CLUSTER SUMMARY
         # =================================================
+
         cluster_summary = []
 
         counter = Counter(labels)
@@ -414,74 +300,56 @@ def run_all_algorithms():
 
             cluster_id = int(cluster_id)
 
-            # skip noise
             if cluster_id == -1:
                 continue
 
-            cluster_info = (
-                cluster_interpretation.get(
-                    cluster_id,
-                    {}
-                )
+            cluster_info = cluster_interpretation.get(
+                cluster_id,
+                {}
             )
 
             cluster_summary.append({
 
-                "cluster":
-                    cluster_id,
+                "cluster": cluster_id,
 
                 "cluster_name":
-                    cluster_info.get(
-                        "cluster_name"
-                    ),
+                    cluster_info.get("cluster_name"),
 
                 "label":
-                    cluster_info.get(
-                        "label"
-                    ),
+                    cluster_info.get("label"),
 
                 "jumlah_siswa":
                     int(total),
 
                 "interpretasi":
-                    cluster_info.get(
-                        "deskripsi"
-                    ),
+                    cluster_info.get("deskripsi"),
 
                 "rekomendasi":
-                    cluster_info.get(
-                        "rekomendasi"
-                    ),
+                    cluster_info.get("rekomendasi"),
 
                 "profile":
-                    cluster_info.get(
-                        "profile"
-                    )
+                    cluster_info.get("profile")
             })
 
         # =================================================
-        # 11. FINAL RESPONSE
+        # FINAL RESPONSE
         # =================================================
-        final_response = {
+
+        return {
 
             "status": "success",
 
             "summary": {
 
-                "best_model":
-                    best_algorithm,
+                "best_model": best_algorithm,
 
-                "total_siswa":
-                    len(detail_siswa),
+                "total_siswa": len(detail_siswa),
 
-                "total_cluster":
-                    len(cluster_summary)
+                "total_cluster": len(cluster_summary),
             },
 
             "evaluation":
-                best_result[
-                    "evaluation"
-                ],
+                best_result["evaluation"],
 
             "clusters":
                 cluster_summary,
@@ -489,14 +357,9 @@ def run_all_algorithms():
             "students":
                 detail_siswa,
 
-            # =============================================
-            # OPTIONAL UNTUK ADMIN / DEBUG
-            # =============================================
             "all_results":
                 results
         }
-
-        return final_response
 
     except Exception as e:
 

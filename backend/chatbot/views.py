@@ -5,6 +5,7 @@ from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from django.db import transaction
 
 from rest_framework.permissions import AllowAny
 from collections import Counter
@@ -175,11 +176,17 @@ class JalankanAnalisisView(APIView):
                 }, status=403)
 
             # =========================================
-            # NONAKTIFKAN SESSION LAMA
+            # VALIDASI MINIMAL DATA
             # =========================================
-            ClusteringSession.objects.update(
-                is_active=False
-            )
+            total_data = SkorDimensi.objects.count()
+
+            if total_data < 3:
+
+                return Response({
+                    "status": "error",
+                    "message":
+                        "Minimal 3 data siswa diperlukan"
+                }, status=400)
 
             # =========================================
             # JALANKAN PIPELINE ML
@@ -237,22 +244,6 @@ class JalankanAnalisisView(APIView):
             )
 
             # =========================================
-            # BUAT SESSION BARU
-            # =========================================
-            session = ClusteringSession.objects.create(
-
-                best_algorithm=best_algorithm,
-
-                silhouette_score=silhouette_score,
-
-                dbi_score=dbi_score,
-
-                chi_score=chi_score,
-
-                is_active=True
-            )
-
-            # =========================================
             # AMBIL DATA SISWA
             # =========================================
             students = hasil.get(
@@ -261,48 +252,76 @@ class JalankanAnalisisView(APIView):
             )
 
             # =========================================
-            # HAPUS HASIL CLUSTERING LAMA
+            # DATABASE TRANSACTION
             # =========================================
-            HasilClustering.objects.all().delete()
+            with transaction.atomic():
 
-            # =========================================
-            # SIMPAN HASIL CLUSTERING
-            # =========================================
-            for item in students:
+                # =====================================
+                # NONAKTIFKAN SESSION LAMA
+                # =====================================
+                ClusteringSession.objects.update(
+                    is_active=False
+                )
 
-                try:
+                # =====================================
+                # BUAT SESSION BARU
+                # =====================================
+                session = ClusteringSession.objects.create(
 
-                    user_obj = User.objects.get(
-                        id=item["user_id"]
-                    )
+                    best_algorithm=best_algorithm,
 
-                    HasilClustering.objects.create(
+                    silhouette_score=silhouette_score,
 
-                        session=session,
+                    dbi_score=dbi_score,
 
-                        user=user_obj,
+                    chi_score=chi_score,
 
-                        algoritma=best_algorithm,
+                    is_active=True
+                )
 
-                        label_cluster=item["cluster"],
+                print(
+                    f"[SESSION CREATED] "
+                    f"ID={session.id}"
+                )
 
-                        interpretasi=item[
-                            "interpretasi"
-                        ],
+                # =====================================
+                # SIMPAN HASIL CLUSTERING
+                # =====================================
+                for item in students:
 
-                        rekomendasi=item[
-                            "rekomendasi"
-                        ]
-                    )
+                    try:
 
-                except User.DoesNotExist:
+                        user_obj = User.objects.get(
+                            id=item["user_id"]
+                        )
 
-                    print(
-                        f"User tidak ditemukan: "
-                        f"{item['user_id']}"
-                    )
+                        HasilClustering.objects.create(
 
-                    continue
+                            session=session,
+
+                            user=user_obj,
+
+                            algoritma=best_algorithm,
+
+                            label_cluster=item["cluster"],
+
+                            interpretasi=item[
+                                "interpretasi"
+                            ],
+
+                            rekomendasi=item[
+                                "rekomendasi"
+                            ]
+                        )
+
+                    except User.DoesNotExist:
+
+                        print(
+                            f"User tidak ditemukan: "
+                            f"{item['user_id']}"
+                        )
+
+                        continue
 
             # =========================================
             # RESPONSE FINAL UNTUK FE
@@ -330,6 +349,7 @@ class JalankanAnalisisView(APIView):
                 },
 
                 "evaluation": {
+
                     "silhouette":
                         silhouette_score,
 
@@ -361,7 +381,6 @@ class JalankanAnalisisView(APIView):
                 status=400
             )
     
-# --- VIEW 5: UNTUK SISWA LIHAT HASIL CLUSTERING SENDIRI ---
 # =====================================================
 # VIEW: SISWA MELIHAT HASIL CLUSTERING SENDIRI
 # =====================================================

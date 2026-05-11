@@ -17,21 +17,47 @@ from ..evaluation_service import (
 # =====================================================
 
 def run_hdbscan_pipeline(
+
     X,
+
     min_cluster_size=5,
-    min_samples=3
+
+    min_samples=3,
+
+    prediction_data=True,
+
+    metric="euclidean"
 ):
+
     """
     HDBSCAN clustering pipeline.
 
     Bisa digunakan untuk:
-    - X_scaled
-    - X_umap
+    - HDBSCAN
+    - UMAP + HDBSCAN
+
+    Parameters:
+    ----------
+    X : np.ndarray
+        Input feature
+
+    min_cluster_size : int
+        Minimum ukuran cluster
+
+    min_samples : int
+        Minimum density points
+
+    prediction_data : bool
+        Simpan prediction tree
+
+    metric : str
+        Distance metric
     """
 
-    # =============================================
+    # =================================================
     # VALIDASI DATA
-    # =============================================
+    # =================================================
+
     if len(X) < min_cluster_size:
 
         raise ValueError(
@@ -39,59 +65,72 @@ def run_hdbscan_pipeline(
             "untuk HDBSCAN"
         )
 
-    # =============================================
+    # =================================================
     # BUILD MODEL
-    # =============================================
+    # =================================================
+
     model = hdbscan.HDBSCAN(
 
         min_cluster_size=min_cluster_size,
 
-        min_samples=min_samples
+        min_samples=min_samples,
+
+        prediction_data=prediction_data,
+
+        metric=metric
     )
 
-    # =============================================
+    # =================================================
     # FIT MODEL
-    # =============================================
+    # =================================================
+
     labels = model.fit_predict(X)
 
     labels = np.array(labels)
 
-    # =============================================
+    # =================================================
     # EVALUATION
-    # =============================================
+    # =================================================
+
     evaluation = evaluate_clustering(
         X,
         labels
     )
 
-    # =============================================
+    # =================================================
     # DISTRIBUTION
-    # =============================================
+    # =================================================
+
     distribution = analyze_cluster_distribution(
         labels
     )
 
-    # =============================================
+    # =================================================
     # NOISE STATISTICS
-    # =============================================
+    # =================================================
+
     noise = noise_statistics(
         labels
     )
 
-    # =============================================
+    # =================================================
     # TOTAL CLUSTER
     # EXCLUDE NOISE (-1)
-    # =============================================
-    unique_cluster = set(labels)
+    # =================================================
 
-    if -1 in unique_cluster:
-        unique_cluster.remove(-1)
+    unique_cluster = [
+
+        c for c in np.unique(labels)
+
+        if c != -1
+    ]
 
     total_cluster = len(unique_cluster)
 
-    # =============================================
-    # PROBABILITY
-    # =============================================
+    # =================================================
+    # PROBABILITIES
+    # =================================================
+
     probabilities = getattr(
         model,
         "probabilities_",
@@ -102,9 +141,34 @@ def run_hdbscan_pipeline(
 
         probabilities = probabilities.tolist()
 
-    # =============================================
+        mean_probability = round(
+            float(np.mean(probabilities)),
+            4
+        )
+
+        low_confidence_count = int(
+
+            np.sum(
+                np.array(probabilities) < 0.5
+            )
+        )
+
+    else:
+
+        mean_probability = None
+
+        low_confidence_count = None
+
+    # =================================================
+    # ALL NOISE CHECK
+    # =================================================
+
+    all_noise = total_cluster == 0
+
+    # =================================================
     # RETURN FINAL
-    # =============================================
+    # =================================================
+
     return {
 
         "labels":
@@ -128,6 +192,30 @@ def run_hdbscan_pipeline(
                 noise,
 
             "probabilities":
-                probabilities
+                probabilities,
+
+            "mean_probability":
+                mean_probability,
+
+            "low_confidence_count":
+                low_confidence_count,
+
+            "all_noise":
+                all_noise,
+
+            "config": {
+
+                "min_cluster_size":
+                    min_cluster_size,
+
+                "min_samples":
+                    min_samples,
+
+                "prediction_data":
+                    prediction_data,
+
+                "metric":
+                    metric
+            }
         }
     }

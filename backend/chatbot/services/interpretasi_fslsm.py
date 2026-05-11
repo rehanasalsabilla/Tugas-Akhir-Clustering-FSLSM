@@ -2,107 +2,146 @@ import numpy as np
 
 
 # =====================================================
-# INTERPRETASI KEKUATAN DIMENSI FSLSM
+# KONFIGURASI INTERPRETASI
+# =====================================================
+
+BALANCED_THRESHOLD = 1
+STRONG_THRESHOLD = 3
+
+
+# =====================================================
+# INTERPRETASI DIMENSI FSLSM
 # =====================================================
 
 def interpret_dimension(
+
     nilai,
+
     positive_label,
+
     negative_label
 ):
-    """
-    Interpretasi dimensi FSLSM berdasarkan
-    arah dan kekuatan skor.
 
-    Range ILS:
+    """
+    Interpretasi dimensi FSLSM.
+
+    Range:
     -11 s/d +11
     """
 
-    # =============================================
-    # POSITIVE KUAT
-    # =============================================
-    if nilai > 3:
-
-        return {
-            "label": positive_label,
-            "strength": "kuat"
-        }
-
-    # =============================================
-    # POSITIVE MODERAT
-    # =============================================
-    elif nilai > 0:
-
-        return {
-            "label": positive_label,
-            "strength": "moderat"
-        }
-
-    # =============================================
+    # =================================================
     # BALANCED
-    # =============================================
-    elif nilai == 0:
+    # =================================================
+
+    if abs(nilai) <= BALANCED_THRESHOLD:
 
         return {
+
             "label": "Balanced",
-            "strength": "balanced"
+
+            "strength": "balanced",
+
+            "score": round(float(nilai), 2)
         }
 
-    # =============================================
-    # NEGATIVE MODERAT
-    # =============================================
-    elif nilai >= -3:
+    # =================================================
+    # POSITIVE
+    # =================================================
+
+    if nilai > 0:
+
+        strength = (
+
+            "kuat"
+
+            if nilai > STRONG_THRESHOLD
+
+            else "moderat"
+        )
 
         return {
-            "label": negative_label,
-            "strength": "moderat"
+
+            "label": positive_label,
+
+            "strength": strength,
+
+            "score": round(float(nilai), 2)
         }
 
-    # =============================================
-    # NEGATIVE KUAT
-    # =============================================
-    else:
+    # =================================================
+    # NEGATIVE
+    # =================================================
 
-        return {
-            "label": negative_label,
-            "strength": "kuat"
-        }
+    strength = (
 
+        "kuat"
 
-# =====================================================
-# INTERPRETASI 1 SISWA
-# =====================================================
+        if nilai < -STRONG_THRESHOLD
 
-def interpretasi_fslsm_single(skor):
-    """
-    Interpretasi 1 data FSLSM.
-    """
+        else "moderat"
+    )
 
     return {
 
-        "processing": interpret_dimension(
-            skor["active_reflective"],
-            "Active",
-            "Reflective"
-        ),
+        "label": negative_label,
 
-        "perception": interpret_dimension(
-            skor["sensing_intuitive"],
-            "Sensing",
-            "Intuitive"
-        ),
+        "strength": strength,
 
-        "input": interpret_dimension(
-            skor["visual_verbal"],
-            "Visual",
-            "Verbal"
-        ),
+        "score": round(float(nilai), 2)
+    }
 
-        "understanding": interpret_dimension(
-            skor["sequential_global"],
-            "Sequential",
-            "Global"
-        )
+
+# =====================================================
+# INTERPRETASI 1 PROFILE
+# =====================================================
+
+def interpretasi_fslsm_single(skor):
+
+    return {
+
+        "processing":
+
+            interpret_dimension(
+
+                skor["active_reflective"],
+
+                "Active",
+
+                "Reflective"
+            ),
+
+        "perception":
+
+            interpret_dimension(
+
+                skor["sensing_intuitive"],
+
+                "Sensing",
+
+                "Intuitive"
+            ),
+
+        "input":
+
+            interpret_dimension(
+
+                skor["visual_verbal"],
+
+                "Visual",
+
+                "Verbal"
+            ),
+
+        "understanding":
+
+            interpret_dimension(
+
+                skor["sequential_global"],
+
+                "Sequential",
+
+                "Global"
+            )
     }
 
 
@@ -111,93 +150,103 @@ def interpretasi_fslsm_single(skor):
 # =====================================================
 
 def generate_human_label(interpretasi):
-    """
-    Label cluster untuk dashboard.
-    """
+
+    input_style = interpretasi["input"]
+
+    understanding = interpretasi["understanding"]
+
+    processing = interpretasi["processing"]
 
     return (
 
-        f"{interpretasi['input']['label']} - "
+        f"{input_style['strength'].capitalize()} "
 
-        f"{interpretasi['understanding']['label']} - "
+        f"{input_style['label']} - "
 
-        f"{interpretasi['processing']['label']}"
+        f"{understanding['label']} - "
+
+        f"{processing['label']}"
     )
 
 
 # =====================================================
-# DESKRIPSI GAYA BELAJAR
+# DESKRIPSI CLUSTER
 # =====================================================
 
 def generate_description(interpretasi):
 
     return (
 
-        f"Siswa cenderung memiliki gaya belajar "
+        f"Siswa pada cluster ini cenderung "
+
+        f"memiliki preferensi belajar "
 
         f"{interpretasi['input']['label']} "
 
-        f"dengan pendekatan "
+        f"dengan karakter "
 
         f"{interpretasi['processing']['label']} "
 
-        f"serta pola pemahaman "
+        f"dan pola pemahaman "
 
         f"{interpretasi['understanding']['label']}. "
 
-        f"Karakteristik persepsi siswa "
+        f"Dimensi persepsi menunjukkan "
 
-        f"mengarah pada tipe "
+        f"kecenderungan "
 
         f"{interpretasi['perception']['label']}."
     )
 
 
 # =====================================================
-# REKOMENDASI BELAJAR
+# REKOMENDASI PEMBELAJARAN
 # =====================================================
 
 def generate_recommendation(interpretasi):
 
     rekomendasi = []
 
-    # =============================================
-    # VISUAL / VERBAL
-    # =============================================
+    # =================================================
+    # INPUT
+    # =================================================
+
     if interpretasi["input"]["label"] == "Visual":
 
         rekomendasi.append(
-            "Gunakan video, diagram, mindmap, dan ilustrasi visual."
+            "Gunakan video, diagram, ilustrasi visual, dan mindmap."
         )
 
     elif interpretasi["input"]["label"] == "Verbal":
 
         rekomendasi.append(
-            "Gunakan penjelasan teks, diskusi, dan membaca materi."
+            "Gunakan teks, diskusi, membaca materi, dan penjelasan verbal."
         )
 
-    # =============================================
-    # ACTIVE / REFLECTIVE
-    # =============================================
+    # =================================================
+    # PROCESSING
+    # =================================================
+
     if interpretasi["processing"]["label"] == "Active":
 
         rekomendasi.append(
-            "Belajar melalui praktik langsung, simulasi, dan diskusi kelompok."
+            "Dorong praktik langsung, simulasi, dan diskusi kelompok."
         )
 
     elif interpretasi["processing"]["label"] == "Reflective":
 
         rekomendasi.append(
-            "Berikan waktu untuk berpikir mandiri dan refleksi materi."
+            "Berikan waktu refleksi dan pembelajaran mandiri."
         )
 
-    # =============================================
-    # SEQUENTIAL / GLOBAL
-    # =============================================
+    # =================================================
+    # UNDERSTANDING
+    # =================================================
+
     if interpretasi["understanding"]["label"] == "Sequential":
 
         rekomendasi.append(
-            "Materi disampaikan secara bertahap step-by-step."
+            "Materi diberikan secara bertahap step-by-step."
         )
 
     elif interpretasi["understanding"]["label"] == "Global":
@@ -206,9 +255,10 @@ def generate_recommendation(interpretasi):
             "Berikan gambaran besar materi sebelum detail pembelajaran."
         )
 
-    # =============================================
-    # SENSING / INTUITIVE
-    # =============================================
+    # =================================================
+    # PERCEPTION
+    # =================================================
+
     if interpretasi["perception"]["label"] == "Sensing":
 
         rekomendasi.append(
@@ -225,16 +275,13 @@ def generate_recommendation(interpretasi):
 
 
 # =====================================================
-# BUILD PROFILE CLUSTER
+# BUILD CLUSTER PROFILE
 # =====================================================
 
 def build_cluster_profile(
     X_raw,
     labels
 ):
-    """
-    Hitung rata-rata tiap cluster.
-    """
 
     labels = np.array(labels)
 
@@ -244,9 +291,6 @@ def build_cluster_profile(
 
     for label in unique_labels:
 
-        # =========================================
-        # SKIP NOISE
-        # =========================================
         if label == -1:
             continue
 
@@ -258,32 +302,32 @@ def build_cluster_profile(
         profile[int(label)] = {
 
             "active_reflective":
-                float(np.mean(cluster_data[:, 0])),
+                round(float(np.mean(cluster_data[:, 0])), 2),
 
             "sensing_intuitive":
-                float(np.mean(cluster_data[:, 1])),
+                round(float(np.mean(cluster_data[:, 1])), 2),
 
             "visual_verbal":
-                float(np.mean(cluster_data[:, 2])),
+                round(float(np.mean(cluster_data[:, 2])), 2),
 
             "sequential_global":
-                float(np.mean(cluster_data[:, 3]))
+                round(float(np.mean(cluster_data[:, 3])), 2),
+
+            "cluster_size":
+                int(len(cluster_data))
         }
 
     return profile
 
 
 # =====================================================
-# INTERPRETASI SEMUA CLUSTER
+# GENERATE ALL CLUSTER INTERPRETATION
 # =====================================================
 
 def generate_cluster_interpretation(
     X_raw,
     labels
 ):
-    """
-    Generate interpretasi semua cluster.
-    """
 
     cluster_profiles = build_cluster_profile(
         X_raw,

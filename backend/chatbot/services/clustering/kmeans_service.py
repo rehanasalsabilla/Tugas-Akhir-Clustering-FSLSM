@@ -15,25 +15,50 @@ from ..evaluation_service import (
 
 def run_kmeans_pipeline(
     X,
-    n_clusters=3
+
+    n_clusters=2,
+
+    init="k-means++",
+
+    n_init=10,
+
+    max_iter=300,
+
+    random_state=42
 ):
+
     """
     KMeans++ clustering pipeline.
 
-    Input:
-    - X_scaled
-    - X_umap
+    Bisa digunakan untuk:
+    - KMeans++
+    - UMAP + KMeans++
 
-    Return:
-    - labels
-    - evaluation
-    - distribution
-    - metadata
+    Parameters:
+    ----------
+    X : np.ndarray
+        Input feature
+
+    n_clusters : int
+        Jumlah cluster terbaik hasil notebook
+
+    init : str
+        Inisialisasi centroid
+
+    n_init : int
+        Jumlah percobaan centroid
+
+    max_iter : int
+        Maksimum iterasi
+
+    random_state : int
+        Seed random agar reproducible
     """
 
-    # =============================================
+    # =================================================
     # VALIDASI DATA
-    # =============================================
+    # =================================================
+
     if len(X) < n_clusters:
 
         raise ValueError(
@@ -41,59 +66,73 @@ def run_kmeans_pipeline(
             "dari jumlah cluster"
         )
 
-    # =============================================
+    # =================================================
     # BUILD MODEL
-    # =============================================
+    # =================================================
+
     model = KMeans(
 
         n_clusters=n_clusters,
 
-        init="k-means++",
+        init=init,
 
-        random_state=42,
+        n_init=n_init,
 
-        n_init=10
+        max_iter=max_iter,
+
+        random_state=random_state
     )
 
-    # =============================================
+    # =================================================
     # FIT MODEL
-    # =============================================
+    # =================================================
+
     labels = model.fit_predict(X)
 
     labels = np.array(labels)
 
-    # =============================================
+    # =================================================
     # EVALUATION
-    # =============================================
+    # =================================================
+
     evaluation = evaluate_clustering(
         X,
         labels
     )
 
-    # =============================================
+    # =================================================
     # DISTRIBUTION
-    # =============================================
+    # =================================================
+
     distribution = analyze_cluster_distribution(
         labels
     )
 
-    # =============================================
+    # =================================================
     # NOISE STATISTICS
-    # =============================================
+    # =================================================
+
     noise = noise_statistics(
         labels
     )
 
-    # =============================================
+    # =================================================
     # TOTAL CLUSTER
-    # =============================================
-    unique_cluster = np.unique(labels)
+    # =================================================
+
+    unique_cluster = [
+
+        c for c in np.unique(labels)
+
+        if c != -1
+    ]
 
     total_cluster = len(unique_cluster)
 
-    # =============================================
+    # =================================================
     # RETURN FINAL
-    # =============================================
+    # =================================================
+
     return {
 
         "labels":
@@ -116,10 +155,31 @@ def run_kmeans_pipeline(
             "noise":
                 noise,
 
+            "best_k":
+                int(n_clusters),
+
             "centroids":
                 model.cluster_centers_.tolist(),
 
             "inertia":
-                float(model.inertia_)
+                float(model.inertia_),
+
+            "config": {
+
+                "n_clusters":
+                    n_clusters,
+
+                "init":
+                    init,
+
+                "n_init":
+                    n_init,
+
+                "max_iter":
+                    max_iter,
+
+                "random_state":
+                    random_state
+            }
         }
     }
