@@ -48,34 +48,75 @@ const password = ref('');
 
 // --- FUNGSI LOGIN ASLI ---
 const handleLogin = async () => {
+
   try {
-    const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/v1/auth/login/`, {
-      email: email.value,
-      password: password.value
-    });
+
+    const response = await axios.post(
+      `${import.meta.env.VITE_API_URL}/api/v1/auth/login/`,
+      {
+        email: email.value,
+        password: password.value
+      }
+    );
 
     const userData = response.data;
 
-    localStorage.setItem('userToken', userData.token);
-    localStorage.setItem('userRole', userData.role);
-    localStorage.setItem('userName', userData.nama);
+    localStorage.setItem(
+      'userToken',
+      userData.token
+    );
 
-    window.dispatchEvent(new Event('storage')); 
+    localStorage.setItem(
+      'userRole',
+      userData.role
+    );
 
-    alert(`✅ Login Berhasil! Halo, ${userData.nama}`);
+    localStorage.setItem(
+      'userName',
+      userData.nama
+    );
 
-    if (userData.role === 'siswa') {
+    window.dispatchEvent(
+      new Event('auth-changed')
+    );
+
+    alert(
+      `✅ Login Berhasil! Halo, ${userData.nama}`
+    );
+
+    // =========================
+    // REDIRECT ROLE
+    // =========================
+    if (userData.role === 'admin') {
+
+      router.push('/admin');
+
+    }
+    else if (userData.role === 'siswa') {
+
       router.push('/siswa');
-    } else {
+
+    }
+    else {
+
       router.push('/tutor');
+
     }
 
-  } catch (error) {
-    console.error(error);
-    const pesan = error.response?.data?.error || "Email atau Password salah!";
-    alert("❌ Login Gagal: " + pesan);
   }
-};
+  catch (error) {
+
+    console.error(error);
+
+    const pesan =
+      error.response?.data?.error
+      || "Email atau Password salah!";
+
+    alert(
+      "❌ Login Gagal: " + pesan
+    );
+  }
+}
 </script>
 
 <style scoped>

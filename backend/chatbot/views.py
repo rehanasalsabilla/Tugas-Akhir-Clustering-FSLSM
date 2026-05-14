@@ -142,7 +142,7 @@ class DaftarSkorSiswaView(generics.ListAPIView):
 
     def get_queryset(self):
 
-        if self.request.user.role != "tutor":
+        if self.request.user.role not in ["tutor", "admin"]:
 
             return SkorDimensi.objects.none()
 
@@ -168,7 +168,7 @@ class JalankanAnalisisView(APIView):
             # =========================================
             # VALIDASI ROLE
             # =========================================
-            if request.user.role != "tutor":
+            if request.user.role not in ["tutor", "admin"]:
 
                 return Response({
                     "status": "error",
@@ -520,7 +520,7 @@ class LatestAnalysisView(APIView):
             # =============================================
             # VALIDASI ROLE
             # =============================================
-            if request.user.role != "tutor":
+            if request.user.role not in ["tutor", "admin"]:
 
                 return Response({
                     "status": "error",

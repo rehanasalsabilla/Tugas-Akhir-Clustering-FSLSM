@@ -19,7 +19,7 @@
     <!-- TABS -->
     <div class="tabs">
       <button 
-        v-for="tab in ['Overview', 'Data Siswa', 'Analisis Gaya Belajar']" 
+        v-for="tab in ['Overview', 'Data Siswa', 'Hasil Kelas']"
         :key="tab"
         :class="{ active: currentTab === tab }"
         @click="currentTab = tab"
@@ -38,36 +38,15 @@
           <small>Data responden masuk</small>
         </div>
 
-        <div class="stat-card teal">
-          <h3>Model</h3>
-          <div class="number">
-            {{ analysisResult?.summary?.best_model || '-' }}
-          </div>
-          <small v-if="analysisResult">
-            Model terbaik dari hasil clustering
-          </small>
-          <small v-else>
-            Belum ada analisis
-          </small>
-        </div>
-
 <div class="stat-card orange">
-  <h3>Session Aktif</h3>
+  <h3>Jumlah Kelas</h3>
   
   <div class="status-display">
 
   <span
-    v-if="sessionId"
     class="status-badge"
   >
-    Session #{{ sessionId }}
-  </span>
-
-  <span
-    v-else
-    class="status-empty"
-  >
-    Belum ada
+    {{ analysisResult?.summary?.total_cluster || 0 }} Kelas
   </span>
 
 </div>
@@ -122,13 +101,13 @@
     </div>
 
     <!-- ===================== Analisis Gaya Belajar ===================== -->
-    <div v-if="currentTab === 'Analisis Gaya Belajar'" class="tab-content fade-in">
+   <div v-if="currentTab === 'Hasil Kelas'" class="tab-content fade-in">
       
       <!-- CONTROL -->
       <div class="control-panel">
         <div class="text">
-          <h3>📊 Analisis Gaya Belajar</h3>
-          <p>Klik tombol untuk menjalankan analisis kelompok gaya belajar siswa secara otomatis.</p>
+          <h3>📊 Hasil Pembagian Kelas</h3>
+          <p>Lihat hasil pembagian kelas belajar siswa berdasarkan gaya belajar.</p>
         </div>
 
         <div class="actions">
@@ -162,7 +141,7 @@
       <!-- ================= VISUALISASI ================= -->
       <div v-if="showVisualization" class="visualization-area">
 
-        <h4>📊 Visualisasi Analisis</h4>
+        <h4>📊 Hasil Pembagian Kelas</h4>
 
         <!-- ❗ BELUM ANALISIS -->
         <div v-if="!analysisResult">
@@ -170,37 +149,90 @@
         </div>
 
         <!-- ✅ SUDAH ANALISIS -->
-        <div v-else class="visualization-grid">
+        <div v-else class="visualization-stack">
 
-          <!-- PIE CHART -->
-          <div class="viz-card">
-            <div class="chart-header">
-              <h5>Komposisi Cluster</h5>
-              <span class="chart-subtitle">Distribusi siswa per cluster</span>
+                  <!-- CHART CARD -->
+          <div class="viz-card chart-card">
+
+            <div class="chart-layout">
+
+              <!-- CHART -->
+              <div class="chart-wrap">
+
+                <div
+                  v-if="chartDataPie.labels.length"
+                  class="chart-canvas"
+                >
+                  <Doughnut
+                    :data="chartDataPie"
+                    :options="chartOptionsPie"
+                  />
+                </div>
+
+                <p class="chart-total">
+                  Total siswa:
+                  {{ analysisResult?.summary?.total_siswa || 0 }}
+                </p>
+
+              </div>
+
+              <!-- LEGEND -->
+              <div class="custom-legend">
+
+                <div
+                  v-for="(label, index) in chartDataPie.labels"
+                  :key="index"
+                  class="legend-item"
+                >
+
+                  <span
+                    class="legend-color"
+                    :style="{
+                      backgroundColor:
+                      chartDataPie.datasets[0].backgroundColor[index]
+                    }"
+                  ></span>
+
+                  <span>
+                    {{ label }}
+                  </span>
+
+                </div>
+
+              </div>
+
             </div>
 
-            <div v-if="chartDataPie.labels.length" class="chart-wrap">
-              <Doughnut :data="chartDataPie" :options="chartOptionsPie" />
-            </div>
-
-            <p v-else class="empty-chart-state">
-              Data komposisi belum tersedia.
-            </p>
           </div>
 
-          <p class="chart-total">
-            Total siswa: {{ analysisResult?.summary?.total_siswa || 0 }}
-          </p>
-
-          <!-- LIST SISWA -->
           <div class="viz-card">
-            <h5>👥 Daftar Siswa per Cluster</h5>
+            <div class="table-header">
+
+            <h5>👥 Daftar Siswa per Kelas</h5>
+
+            <select v-model="selectedClass" class="class-filter">
+
+              <option value="Semua">
+                Semua Kelas
+              </option>
+
+              <option 
+                v-for="kelas in availableClasses"
+                :key="kelas"
+                :value="kelas"
+              >
+                Kelas {{ kelas }}
+              </option>
+
+            </select>
+
+          </div>
 
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Nama</th>
-                  <th>Cluster</th>
+                  <th>Kelas</th>
                   <th>Gaya Belajar</th>
                   <th>Rekomendasi</th>
                 </tr>
@@ -214,12 +246,12 @@
                 </tr>
               
                 <tr
-                  v-for="(siswa, i) in analysisResult?.students"
+                  v-for="(siswa, i) in filteredStudents"
                   :key="siswa.user_id || i"
                 >
                   <td>{{ siswa.nama }}</td>
                   <td>
-                    Cluster {{ siswa.cluster }}
+                    Kelas {{ siswa.cluster }}
                   </td>
                   <td>
                     {{ siswa.interpretasi }}
@@ -234,37 +266,6 @@
 
         </div>
       </div>
-
-      <!-- ================= RESULT INFO ================= -->
-      <div v-if="analysisResult" class="best-model-container">
-
-        <h4>📊 Ringkasan Hasil Analisis </h4>
-
-        <div class="model-results">
-
-          <div class="result-card model-best">
-            <h5>Model Terbaik</h5>
-            <div class="result-value">
-              {{ analysisResult?.summary?.best_model || '-' }}
-            </div>
-          </div>
-          
-          <div class="result-card students-count">
-            <h5>Total Siswa</h5>
-            <div class="result-value">{{ totalSiswa }}</div>
-          </div>
-          
-          <div class="result-card clusters-count">
-            <h5>Jumlah Cluster</h5>
-            <div class="result-value">
-              {{ analysisResult?.summary?.total_cluster || 0 }}
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
     </div>
 
   </div>
@@ -277,6 +278,33 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
 import { Doughnut } from 'vue-chartjs'
 
 ChartJS.register(ArcElement, Tooltip, Legend)
+
+const selectedClass = ref('Semua')
+
+const availableClasses = computed(() => {
+
+  if (!analysisResult.value?.clusters) return []
+
+  return analysisResult.value.clusters.map(
+    item => item.cluster
+  )
+
+})
+
+const filteredStudents = computed(() => {
+
+  if (
+    selectedClass.value === 'Semua'
+  ) {
+    return analysisResult.value?.students || []
+  }
+
+  return analysisResult.value?.students.filter(
+    siswa =>
+      siswa.cluster == selectedClass.value
+  )
+
+})
 
 const pieColors = ['#667eea', '#00bfa6', '#ff8a65', '#f06292', '#4db6ac', '#ffd54f']
 
@@ -293,7 +321,7 @@ const chartOptionsPie = {
   maintainAspectRatio: false,
   plugins: {
     legend: {
-      position: 'bottom'
+      display: false
     },
     tooltip: {
       callbacks: {
@@ -363,7 +391,7 @@ const syncPieChartData = () => {
   chartDataPie.value = {
 
     labels: clusters.map(
-      c => `Cluster ${c.cluster}`
+      c => `Kelas ${c.cluster}`
     ),
 
     datasets: [
@@ -799,26 +827,6 @@ onMounted(() => {
   border: 1px solid #c7d2fe;
 }
 
-/* Best Model Container */
-.best-model-container {
-  background: white;
-  padding: 25px;
-  border-radius: 14px;
-  border: 1px solid #eee;
-}
-
-.best-model-container h4 {
-  margin: 0 0 20px;
-  color: var(--text-dark);
-  font-size: 1.1rem;
-}
-
-.model-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 18px;
-}
-
 .result-card {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
@@ -841,11 +849,6 @@ onMounted(() => {
   font-size: 1.8rem;
   font-weight: 800;
   letter-spacing: -0.5px;
-}
-
-.result-card.model-best {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  box-shadow: 0 4px 12px rgba(245, 87, 108, 0.15);
 }
 
 .result-card.students-count {
@@ -1021,10 +1024,6 @@ onMounted(() => {
     width: 100%;
   }
 
-  .best-model-container {
-    padding: 18px;
-  }
-
   .model-results {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -1068,17 +1067,56 @@ onMounted(() => {
   }
 }
 
-.visualization-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: 20px;
-  align-items: start;
+.visualization-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-@media (max-width: 992px) {
-  .visualization-grid {
-    grid-template-columns: 1fr;
-  }
+.chart-card {
+  width: 100%;
+}
+
+.chart-layout {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.chart-wrap {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.chart-canvas {
+  height: 320px;
+}
+
+.custom-legend {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.custom-legend {
+  align-content: start;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  color: #444;
+}
+
+.legend-color {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
 }
 
 .viz-card {
@@ -1094,11 +1132,21 @@ onMounted(() => {
 }
 
 .viz-card .data-table {
-  min-width: 700px;
+  width: 100%;
+  min-width: 600px;
+}
+
+.chart-wrap {
+  max-width: 500px;
+  margin: 0 auto;
 }
 
 .viz-card {
   overflow-x: auto;
+}
+
+.viz-card {
+  height: 100%;
 }
 
 .chart-total {
@@ -1131,6 +1179,48 @@ onMounted(() => {
   to {
     transform: rotate(360deg);
   }
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.class-filter {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background: white;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+
+  .table-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .class-filter {
+    width: 100%;
+  }
+
+}
+
+@media (max-width: 900px) {
+
+  .chart-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .custom-legend {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
 }
 
 </style>

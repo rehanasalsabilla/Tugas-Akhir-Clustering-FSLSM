@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 
 
@@ -9,15 +9,26 @@ const router = useRouter()
 
 // State User
 const userRole = ref('guest')
+const authReady = ref(false)
 
 const checkAuth = async () => {
 
-  const token = localStorage.getItem('userToken')
+  const token =
+    localStorage.getItem('userToken')
 
-  // tidak ada token → guest
+  // ambil role lokal dulu
+  userRole.value =
+    localStorage.getItem('userRole')
+    || 'guest'
+
+  authReady.value = false
   if (!token) {
+
     userRole.value = 'guest'
+    authReady.value = true
+
     return
+
   }
 
   try {
@@ -31,44 +42,66 @@ const checkAuth = async () => {
       }
     )
 
-    // ✅ token valid → pakai role backend
     userRole.value = res.data.role
+    authReady.value = true
 
-  } catch (error) {
+  }
+  catch (error) {
 
-    console.log("Token invalid → auto logout")
+    console.log("Token invalid")
 
-    // ❌ token tidak valid
     localStorage.removeItem('userToken')
     localStorage.removeItem('userRole')
     localStorage.removeItem('userName')
 
     userRole.value = 'guest'
+    authReady.value = true
   }
+}
+
+const syncAuth = () => {
+
+  userRole.value =
+    localStorage.getItem('userRole')
+    || 'guest'
+
 }
 
 // Cek saat aplikasi pertama kali load
 onMounted(() => {
+ window.addEventListener(
+    'auth-changed',
+    syncAuth
+  )
+  
   checkAuth()
+
 })
 
-// Cek ulang setiap pindah halaman
-watch(route, () => {
-  checkAuth()
+onUnmounted(() => {
+
+  window.removeEventListener(
+    'auth-changed',
+    syncAuth
+  )
+
 })
 
 // Fungsi Logout (Yang Diperbaiki)
 const handleLogout = () => {
-  // 1. Hapus SEMUA data sesi (Token, Role, Nama)
+
   localStorage.removeItem('userToken')
   localStorage.removeItem('userRole')
   localStorage.removeItem('userName')
-  
-  // 2. Reset state lokal
+
   userRole.value = 'guest'
 
-  // 3. Pindah ke halaman login
+  window.dispatchEvent(
+    new Event('auth-changed')
+  )
+
   router.push('/')
+
 }
 
 // Opsional: Sembunyikan Navbar di halaman Login/Register biar bersih
@@ -80,7 +113,9 @@ const showNavbar = computed(() => {
 <template>
   <div id="app-layout">
     
-    <header class="main-header" v-if="showNavbar">
+    <header
+      class="main-header"
+      v-if="showNavbar && authReady">
       <div class="container header-content">
         <RouterLink to="/" class="logo">
            <img src="@/assets/logo_it.png" alt="Genza Education" />
@@ -105,6 +140,24 @@ const showNavbar = computed(() => {
           <template v-if="userRole === 'tutor'">
             <RouterLink to="/tutor" class="nav-link">Dashboard</RouterLink>
             <button class="btn-logout" @click="handleLogout">Keluar</button>
+          </template>
+
+          <template v-if="userRole === 'admin'">
+
+            <RouterLink
+              to="/admin"
+              class="nav-link"
+            >
+              Dashboard Admin
+            </RouterLink>
+
+            <button
+              class="btn-logout"
+              @click="handleLogout"
+            >
+              Keluar
+            </button>
+
           </template>
 
         </nav>

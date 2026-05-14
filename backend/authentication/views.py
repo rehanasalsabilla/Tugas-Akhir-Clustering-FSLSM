@@ -5,6 +5,7 @@ from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
 from .serializers import RegisterSerializer
 from rest_framework.permissions import IsAuthenticated
+from authentication.models import User
 
 class CheckAuthView(APIView):
     permission_classes = [IsAuthenticated]
@@ -44,7 +45,16 @@ class LoginView(APIView):
 
         # karena kamu menyimpan username = email saat register,
         # authenticate tetap memakai parameter username=email
-        user = authenticate(username=email, password=password)
+        try:
+            user_obj = User.objects.get(email=email)
+
+            user = authenticate(
+                username=user_obj.username,
+                password=password
+            )
+
+        except User.DoesNotExist:   
+            user = None
 
         if user is not None:
             token, _ = Token.objects.get_or_create(user=user)
