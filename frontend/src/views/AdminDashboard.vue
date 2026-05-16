@@ -39,40 +39,28 @@
         </div>
 
         <div class="stat-card teal">
-          <h3>Model</h3>
+          <h3>Total Algoritma</h3>
+
           <div class="number">
-            {{ analysisResult?.summary?.best_model || '-' }}
+            8
           </div>
-          <small v-if="analysisResult">
-            Model terbaik dari hasil clustering
-          </small>
-          <small v-else>
-            Belum ada analisis
+
+          <small>
+            Algoritma clustering tersedia
           </small>
         </div>
 
-<div class="stat-card orange">
-  <h3>Session Aktif</h3>
-  
-  <div class="status-display">
+        <div class="stat-card orange">
+          <h3>Status Sistem</h3>
 
-  <span
-    v-if="sessionId"
-    class="status-badge"
-  >
-    Session #{{ sessionId }}
-  </span>
+          <div class="number">
+            Aktif
+          </div>
 
-  <span
-    v-else
-    class="status-empty"
-  >
-    Belum ada
-  </span>
-
-</div>
-
-</div>
+          <small>
+            Pipeline machine learning siap digunakan
+          </small>
+        </div>
 
       </div>
     </div>
@@ -132,6 +120,19 @@
         </div>
 
         <div class="actions">
+          <select
+            v-model="selectedAlgorithm"
+            class="algorithm-dropdown"
+          >
+            <option
+              v-for="algo in algorithmOptions"
+              :key="algo"
+              :value="algo"
+            >
+              {{ algo }}
+            </option>
+          </select>
+
           <button @click="runAnalysis" class="btn-run" :disabled="isAnalyzing">
             {{ isAnalyzing ? '⏳ Sedang Menganalisis...' : '▶ Jalankan Analisis' }}
           </button>
@@ -181,13 +182,19 @@
               <div class="chart-left">
 
                 <div class="chart-header">
-                  <h5>Komposisi Cluster</h5>
+                  <h5>Komposisi Cluster</h5>    
                   <span class="chart-subtitle">
                     Distribusi siswa per cluster
                   </span>
                 </div>
 
-                <div v-if="chartDataPie.labels.length" class="chart-wrap">
+                <div
+                  v-if="
+                    chartDataPie.labels.length &&
+                    chartDataPie.datasets.length
+                  "
+                  class="chart-wrap"
+                  >
                   <Doughnut
                     :data="chartDataPie"
                     :options="chartOptionsPie"
@@ -214,7 +221,7 @@
                     class="legend-color"
                     :style="{
                       backgroundColor:
-                      chartDataPie.datasets[0].backgroundColor[i]
+                      chartDataPie.datasets?.[0]?.backgroundColor?.[i]
                     }"
                   ></span>
 
@@ -225,6 +232,73 @@
               </div>
 
             </div>
+
+          </div>
+
+          <!-- ================= EVALUATION CARD ================= -->
+          <div class="viz-card">
+
+            <div class="table-header">
+              <h5>📈 Evaluasi Clustering</h5>
+            </div>
+
+            <table class="data-table">
+
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Nilai</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr>
+                  <td>Silhouette Score</td>
+
+                  <td>
+                    {{
+                      analysisResult?.evaluation?.silhouette ?? '-'
+                    }}
+                  </td>
+
+                  <td>
+                    Semakin mendekati 1 semakin baik
+                  </td>
+                </tr>
+
+                <tr>
+                  <td>Davies Bouldin Index</td>
+
+                  <td>
+                    {{
+                      analysisResult?.evaluation?.dbi ?? '-'
+                    }}
+                  </td>
+
+                  <td>
+                    Semakin kecil semakin baik
+                  </td>
+                </tr>
+
+                <tr>
+                  <td>Calinski Harabasz Index</td>
+
+                  <td>
+                    {{
+                      analysisResult?.evaluation?.chi ?? '-'
+                    }}
+                  </td>
+
+                  <td>
+                    Semakin besar semakin baik
+                  </td>
+                </tr>
+
+              </tbody>
+
+            </table>
 
           </div>
 
@@ -266,24 +340,39 @@
 
               <tbody>
 
-                <tr
-                  v-for="(siswa, i) in filteredStudents"
-                  :key="siswa.user_id || i"
-                >
-                  <td>{{ siswa.nama }}</td>
+                <template v-if="filteredStudents.length === 0">
 
-                  <td>
-                    Cluster {{ siswa.cluster }}
-                  </td>
+                  <tr>
+                    <td colspan="4"
+                        style="padding:24px;text-align:center;color:grey;font-style:italic">
+                      Tidak ada data. Jalankan analisis terlebih dahulu.
+                    </td>
+                  </tr>
 
-                  <td>
-                    {{ siswa.interpretasi }}
-                  </td>
+                </template>
 
-                  <td>
-                    {{ siswa.rekomendasi }}
-                  </td>
-                </tr>
+                <template v-else>
+
+                  <tr
+                    v-for="(siswa, i) in filteredStudents"
+                    :key="siswa.user_id || i"
+                  >
+                    <td>{{ siswa.nama }}</td>
+
+                    <td>
+                      Cluster {{ siswa.cluster }}
+                    </td>
+
+                    <td>
+                      {{ siswa.interpretasi }}
+                    </td>
+
+                    <td>
+                      {{ siswa.rekomendasi }}
+                    </td>
+                  </tr>
+
+                </template>
 
               </tbody>
 
@@ -301,10 +390,10 @@
 
         <div class="model-results">
 
-          <div class="result-card model-best">
-            <h5>Model Terbaik</h5>
+          <div class="result-card model-selected">
+            <h5>Algoritma Dipilih</h5>
             <div class="result-value">
-              {{ analysisResult?.summary?.best_model || '-' }}
+              {{ selectedAlgorithm || '-' }}
             </div>
           </div>
           
@@ -337,7 +426,28 @@ import { Doughnut } from 'vue-chartjs'
 
 ChartJS.register(ArcElement, Tooltip, Legend)
 
-const pieColors = ['#667eea', '#00bfa6', '#ff8a65', '#f06292', '#4db6ac', '#ffd54f']
+const pieColors = [
+  '#667eea',
+  '#00bfa6',
+  '#ff8a65',
+  '#f06292',
+  '#4db6ac',
+  '#ffd54f',
+  '#7e57c2',
+  '#26a69a',
+  '#ef5350',
+  '#ab47bc',
+  '#5c6bc0',
+  '#29b6f6',
+  '#66bb6a',
+  '#ffa726',
+  '#8d6e63',
+  '#78909c',
+  '#ec407a',
+  '#42a5f5',
+  '#9ccc65',
+  '#ff7043'
+]
 
 
 
@@ -368,7 +478,23 @@ const chartOptionsPie = {
   }
 }
 
+
+
 const selectedCluster = ref('all')
+
+const selectedAlgorithm = ref('UMAP + HDBSCAN')
+
+const algorithmOptions = [
+  'UMAP + HDBSCAN',
+  'UMAP + KMEANS++',
+  'UMAP + FCM',
+  'UMAP + DBSCAN',
+
+  'HDBSCAN',
+  'KMEANS++',
+  'FCM',
+  'DBSCAN'
+]
 
 const availableClusters = computed(() => {
 
@@ -426,28 +552,20 @@ const formatDate = (dateString) => {
 }
 
 /* =========================
-   BAGIAN 2 — ML SESSION SYSTEM
+   BAGIAN 2 — CLUSTERING ANALYSIS
 ========================= */
 
 const currentTab = ref('Overview')
 const isAnalyzing = ref(false)
 const analysisResult = ref(null)
 
-const sessionId = computed(() => {
-
-  return (
-    analysisResult.value?.summary?.session_id ||
-    analysisResult.value?.session_id ||
-    null
-  )
-
-})
-
 const syncPieChartData = () => {
 
   if (!analysisResult.value?.clusters) return
 
-  const clusters = analysisResult.value.clusters
+  const clusters = [...analysisResult.value.clusters].sort(
+    (a, b) => Number(a.cluster) - Number(b.cluster)
+  )
 
   chartDataPie.value = {
 
@@ -473,56 +591,23 @@ const syncPieChartData = () => {
   }
 }
 
-watch(analysisResult, () => {
+watch(analysisResult, (newVal) => {
+
+  if (!newVal) return
 
   syncPieChartData()
 
 }, { immediate: true })
 
-/* Ambil session clustering aktif dari backend */
-const fetchLatestAnalysis = async () => {
-
-  const token = localStorage.getItem('userToken')
-
-  try {
-
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/v1/tutor/latest-analysis/`,
-      {
-        headers: {
-          Authorization: `Token ${token}`
-        }
-      }
-    )
-
-    analysisResult.value = res.data
-
-    console.log(
-      "SESSION ID FINAL:",
-      analysisResult.value.summary.session_id
-    )
-
-    console.log("FULL RESPONSE:", res.data)
-
-    console.log(
-      "SESSION:",
-      res.data?.summary?.session_id
-    )
-
-  } catch (e) {
-
-  analysisResult.value = null
-
-  console.log(
-    "Belum ada session clustering"
-  )
-
-  }
-}
-
-/* Tutor klik Run Analysis */
+/* Admin jalankan clustering */
 const runAnalysis = async () => {
-
+  analysisResult.value = null
+  selectedCluster.value = 'all'
+  chartDataPie.value = {
+    labels: [],
+    datasets: []
+  }
+  
   isAnalyzing.value = true
 
   try {
@@ -530,18 +615,18 @@ const runAnalysis = async () => {
     const token = localStorage.getItem('userToken')
 
     const response = await axios.post(
-      `${import.meta.env.VITE_API_URL}/api/v1/tutor/run-analysis/`,
-      {},
-      { headers: { Authorization: `Token ${token}` } }
+      `${import.meta.env.VITE_API_URL}/api/v1/admin/run-analysis/`,
+      {
+        algorithm: selectedAlgorithm.value
+      },
+      {
+        headers: {
+          Authorization: `Token ${token}`
+        }
+      }
     )
 
-    if (response.data.status === "not_ready") {
-      alert(response.data.message)
-      return
-    }
-
-    /* reload session terbaru */
-    await fetchLatestAnalysis()
+    analysisResult.value = response.data
 
   } catch (error) {
 
@@ -567,7 +652,6 @@ const runAnalysis = async () => {
 /* lifecycle */
 onMounted(() => {
   fetchData()
-  fetchLatestAnalysis()
 })
 </script>
 
@@ -932,7 +1016,7 @@ onMounted(() => {
   letter-spacing: -0.5px;
 }
 
-.result-card.model-best {
+.result-card.model-selected {
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
   box-shadow: 0 4px 12px rgba(245, 87, 108, 0.15);
 }
@@ -1270,6 +1354,22 @@ onMounted(() => {
     grid-template-columns: repeat(2, 1fr);
   }
 
+}
+
+.algorithm-dropdown {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  background: white;
+  font-weight: 600;
+  min-width: 220px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.algorithm-dropdown:focus {
+  outline: none;
+  border-color: #667eea;
 }
 
 </style>

@@ -70,6 +70,8 @@ def run_kmeans_pipeline(
     # BUILD MODEL
     # =================================================
 
+    np.random.seed(random_state)
+
     model = KMeans(
 
         n_clusters=n_clusters,

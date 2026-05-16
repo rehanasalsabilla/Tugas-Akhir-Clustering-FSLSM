@@ -25,7 +25,10 @@ from django.contrib.auth import get_user_model
 User = get_user_model() 
 
 
-from .services.pipeline_service import run_all_algorithms
+from .services.pipeline_service import (
+    run_all_algorithms,
+    run_selected_algorithm
+)
 
 # --- VIEW 0: LOGIN CUSTOM (Supaya Frontend dapat Nama User) ---
 class CustomLoginView(ObtainAuthToken):
@@ -667,6 +670,50 @@ class LatestAnalysisView(APIView):
             traceback.print_exc()
 
             print("===========================================\n")
+
+            return Response({
+
+                "status": "error",
+
+                "message": str(e)
+
+            }, status=500)
+
+
+# =====================================================
+# ADMIN - SIMULASI ALGORITMA
+# =====================================================
+
+class AdminRunAnalysisView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        try:
+
+            algorithm = request.data.get(
+                "algorithm"
+            )
+
+            if not algorithm:
+
+                return Response({
+
+                    "status": "error",
+
+                    "message":
+                        "Algoritma wajib dipilih"
+
+                }, status=400)
+
+            result = run_selected_algorithm(
+                algorithm
+            )
+
+            return Response(result)
+
+        except Exception as e:
 
             return Response({
 

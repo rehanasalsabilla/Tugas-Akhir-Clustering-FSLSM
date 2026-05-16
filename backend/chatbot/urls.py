@@ -17,7 +17,10 @@ from .views import (
     # TUTOR
     DaftarSkorSiswaView,
     JalankanAnalisisView,
-    LatestAnalysisView
+    LatestAnalysisView,
+
+    # ADMIN
+    AdminRunAnalysisView
 )
 
 
@@ -90,5 +93,14 @@ urlpatterns = [
         'tutor/latest-analysis/',
         LatestAnalysisView.as_view(),
         name='tutor-latest-analysis'
+    ),
+
+    # =================================================
+    # ADMIN
+    # =================================================
+    path(
+        'admin/run-analysis/',
+        AdminRunAnalysisView.as_view(),
+        name='admin-run-analysis'
     ),
 ]

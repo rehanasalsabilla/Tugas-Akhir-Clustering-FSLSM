@@ -72,12 +72,16 @@
           🎓
         </div>
 
-        <div class="cluster-badge">
-          {{ hasil.cluster_name }}
-        </div>
+      <div class="cluster-badge">
+        {{
+          hasil.cluster_name === 'Kelas -1'
+            ? 'Tidak Terklasifikasi'
+            : hasil.cluster_name
+        }}
+      </div>
 
       <h3 class="learning-label">
-        {{ hasil.label }}
+        {{ hasil.label || 'Belum memiliki label gaya belajar spesifik' }}
       </h3>
 
       <div class="desc-box">
@@ -149,6 +153,7 @@ const adaHasil = ref(false)
 const analisisBelumAda = ref(false)
 
 const hasil = ref(null)
+let refreshInterval = null
 
 const API = `${import.meta.env.VITE_API_URL}/api/v1`
 
@@ -187,7 +192,7 @@ const loadMyData = async () => {
   // CEK SUDAH ISI KUESIONER
   // ========================
   try {
-    await axios.get(`${API}/me/skor/`, { headers })
+    await axios.get(`${API}/student/skor/`, { headers })
     sudahIsi.value = true
   } catch (e) {
     sudahIsi.value = false
@@ -200,7 +205,7 @@ const loadMyData = async () => {
   // ========================
   try {
 
-    const res = await axios.get(`${API}/me/hasil-cluster/`, { headers })
+    const res = await axios.get(`${API}/student/clustering/`, { headers })
 
       if (res.data) {
 

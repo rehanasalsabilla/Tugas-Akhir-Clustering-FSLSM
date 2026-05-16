@@ -4,6 +4,7 @@ from collections import Counter
 
 from ..models import SkorDimensi
 
+
 # =====================================================
 # PREPROCESSING
 # =====================================================
@@ -35,7 +36,9 @@ from .clustering.hdbscan_service import (
 # =====================================================
 
 from .evaluation_service import (
-    select_best_model
+    select_best_model,
+    analyze_cluster_distribution,
+    noise_statistics
 )
 
 # =====================================================
@@ -213,6 +216,46 @@ def run_all_algorithms():
 
         labels = np.array(best_result["labels"])
 
+        if len(labels) == 0:
+
+            return {
+
+                "status": "error",
+
+                "message":
+                    "Labels clustering kosong"
+            }
+        print(f"[BEST MODEL] Total Labels: {len(labels)}")
+
+        print(f"[BEST MODEL] Unique Labels: {set(labels)}")
+
+        # =================================================
+        # CLUSTER DISTRIBUTION
+        # =================================================
+
+        cluster_distribution = analyze_cluster_distribution(
+            labels
+        )
+
+        # =================================================
+        # NOISE STATISTICS
+        # =================================================
+
+        noise_info = noise_statistics(
+            labels
+        )
+
+        # =================================================
+        # TOTAL CLUSTER VALID
+        # =================================================
+
+        valid_clusters = len(
+
+            [k for k in np.unique(labels)
+
+            if k != -1]
+        )
+
         # =================================================
         # INTERPRETASI
         # =================================================
@@ -296,11 +339,39 @@ def run_all_algorithms():
 
         counter = Counter(labels)
 
-        for cluster_id, total in counter.items():
+        sorted_clusters = sorted(
+            counter.items(),
+            key=lambda x: int(x[0])
+        )
+
+        for cluster_id, total in sorted_clusters:
 
             cluster_id = int(cluster_id)
 
             if cluster_id == -1:
+
+                cluster_summary.append({
+
+                    "cluster": -1,
+
+                    "cluster_name":
+                        "Noise / Outlier",
+
+                    "label":
+                        "Tidak Terklasifikasi",
+
+                    "jumlah_siswa":
+                        int(total),
+
+                    "interpretasi":
+                        "Siswa tidak masuk cluster tertentu.",
+
+                    "rekomendasi":
+                        "Perlu observasi tambahan.",
+
+                    "profile": None
+                })
+
                 continue
 
             cluster_info = cluster_interpretation.get(
@@ -354,11 +425,365 @@ def run_all_algorithms():
             "clusters":
                 cluster_summary,
 
+            "cluster_distribution":
+                cluster_distribution,
+
+            "noise":
+                noise_info,
+
             "students":
-                detail_siswa,
+                detail_siswa,   
 
             "all_results":
                 results
+        }
+
+    except Exception as e:
+
+        return {
+
+            "status": "error",
+
+            "message": str(e)
+        }
+
+# =====================================================
+# ADMIN - RUN SELECTED ALGORITHM
+# =====================================================
+
+def run_selected_algorithm(algorithm_name):
+
+    try:
+
+        # =================================================
+        # LOAD DATA
+        # =================================================
+
+        students = list(
+            SkorDimensi.objects
+            .select_related("user")
+            .all()
+        )
+
+        if len(students) < 3:
+
+            return {
+                "status": "error",
+                "message": "Minimal 3 siswa diperlukan"
+            }
+
+        # =================================================
+        # PREPROCESSING
+        # =================================================
+
+        (
+            X_scaled,
+            X_raw,
+            student_info,
+            scaler,
+            summary
+        ) = preprocess_pipeline(students)
+
+        # =================================================
+        # CEK UMAP
+        # =================================================
+
+        use_umap = "UMAP" in algorithm_name
+
+        if use_umap:
+
+            umap_result = run_umap(
+                X_scaled,
+                **BEST_CONFIG["umap"]
+            )
+
+            X_input = umap_result["embedding"]
+
+        else:
+
+            X_input = X_scaled
+
+        # =================================================
+        # RUN SELECTED ALGORITHM
+        # =================================================
+
+        if "KMeans" in algorithm_name:
+
+            if use_umap:
+
+                result = run_kmeans_pipeline(
+                    X_input,
+                    **BEST_CONFIG["kmeans_umap"]
+                )
+
+            else:
+
+                result = run_kmeans_pipeline(
+                    X_input,
+                    **BEST_CONFIG["kmeans_scaled"]
+                )
+
+        elif "FCM" in algorithm_name:
+
+            result = run_fcm_pipeline(
+                X_input,
+                **BEST_CONFIG["fcm"]
+            )
+
+        elif (
+            "DBSCAN" in algorithm_name
+            and
+            "HDBSCAN" not in algorithm_name
+        ):
+
+            result = run_dbscan_pipeline(
+                X_input,
+                **BEST_CONFIG["dbscan"]
+            )
+
+        elif "HDBSCAN" in algorithm_name:
+
+            result = run_hdbscan_pipeline(
+                X_input,
+                **BEST_CONFIG["hdbscan"]
+            )
+
+        else:
+
+            return {
+                "status": "error",
+                "message": "Algoritma tidak valid"
+            }
+
+        # =================================================
+        # LABELS
+        # =================================================
+
+        labels = np.array(result["labels"])
+
+        if len(labels) == 0:
+
+            return {
+
+                "status": "error",
+
+                "message":
+                    "Labels clustering kosong"
+            }
+
+        print(f"[ADMIN] Algorithm: {algorithm_name}")
+
+        print(f"[ADMIN] Total Labels: {len(labels)}")
+
+        print(f"[ADMIN] Unique Labels: {set(labels)}")
+
+        # =================================================
+        # CLUSTER DISTRIBUTION
+        # =================================================
+
+        cluster_distribution = analyze_cluster_distribution(
+            labels
+        )
+
+        # =================================================
+        # NOISE INFORMATION
+        # =================================================
+
+        noise_info = noise_statistics(
+            labels
+        )
+
+        # =================================================
+        # TOTAL VALID CLUSTER
+        # =================================================
+
+        valid_clusters = len(
+
+            [k for k in np.unique(labels)
+
+             if k != -1]
+        )
+
+        # =================================================
+        # INTERPRETASI
+        # =================================================
+
+        cluster_interpretation = (
+            generate_cluster_interpretation(
+                X_raw=X_raw,
+                labels=labels
+            )
+        )
+
+        # =================================================
+        # DETAIL SISWA
+        # =================================================
+
+        detail_siswa = []
+
+        for student, label in zip(student_info, labels):
+
+            cluster_id = int(label)
+
+            if cluster_id == -1:
+
+                detail_siswa.append({
+
+                    "user_id": student["user_id"],
+                    "nama": student["nama"],
+                    "email": student["email"],
+
+                    "cluster": -1,
+
+                    "cluster_name": "Noise / Outlier",
+
+                    "label": "Tidak Terklasifikasi",
+
+                    "interpretasi":
+                        "Siswa tidak masuk cluster tertentu.",
+
+                    "rekomendasi":
+                        "Perlu observasi tambahan.",
+
+                    "profile": None
+                })
+
+                continue
+
+            cluster_info = cluster_interpretation.get(
+                cluster_id,
+                {}
+            )
+
+            detail_siswa.append({
+
+                "user_id": student["user_id"],
+                "nama": student["nama"],
+                "email": student["email"],
+
+                "cluster": cluster_id,
+
+                "cluster_name":
+                    cluster_info.get("cluster_name"),
+
+                "label":
+                    cluster_info.get("label"),
+
+                "interpretasi":
+                    cluster_info.get("deskripsi"),
+
+                "rekomendasi":
+                    cluster_info.get("rekomendasi"),
+
+                "profile":
+                    cluster_info.get("profile")
+            })
+
+        # =================================================
+        # CLUSTER SUMMARY
+        # =================================================
+
+        cluster_summary = []
+
+        counter = Counter(labels)
+
+        sorted_clusters = sorted(
+            counter.items(),
+            key=lambda x: int(x[0])
+        )
+
+        for cluster_id, total in sorted_clusters:
+
+            cluster_id = int(cluster_id)
+
+            if cluster_id == -1:
+
+                cluster_summary.append({
+
+                    "cluster": -1,
+
+                    "cluster_name":
+                        "Noise / Outlier",
+
+                    "label":
+                        "Tidak Terklasifikasi",
+
+                    "jumlah_siswa":
+                        int(total),
+
+                    "interpretasi":
+                        "Siswa tidak masuk cluster tertentu.",
+
+                    "rekomendasi":
+                        "Perlu observasi tambahan.",
+
+                    "profile": None
+                })
+
+                continue
+
+            cluster_info = cluster_interpretation.get(
+                cluster_id,
+                {}
+            )
+
+            cluster_summary.append({
+
+                "cluster": cluster_id,
+
+                "cluster_name":
+                    cluster_info.get("cluster_name"),
+
+                "label":
+                    cluster_info.get("label"),
+
+                "jumlah_siswa":
+                    int(total),
+
+                "interpretasi":
+                    cluster_info.get("deskripsi"),
+
+                "rekomendasi":
+                    cluster_info.get("rekomendasi"),
+
+                "profile":
+                    cluster_info.get("profile")
+            })
+
+        # =================================================
+        # FINAL RESPONSE
+        # =================================================
+
+        return {
+
+            "status": "success",
+
+            "summary": {
+
+                "selected_model": algorithm_name,
+
+                "total_siswa": len(detail_siswa),
+
+                "total_cluster": len(cluster_summary),
+            },  
+
+            "evaluation":
+                result["evaluation"],
+
+           "clusters":
+                cluster_summary,
+
+            "cluster_distribution":
+                cluster_distribution,
+
+            "noise":
+                noise_info,
+
+            "students":
+                detail_siswa,
+                
+            "algorithm":
+                algorithm_name,
         }
 
     except Exception as e:
