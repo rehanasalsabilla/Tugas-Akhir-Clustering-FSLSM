@@ -45,7 +45,19 @@ def evaluate_clustering(X, labels):
             "silhouette": None,
             "dbi": None,
             "chi": None,
-            "note": "Kurang dari 2 cluster valid"
+            "total_cluster":
+                int(len(unique_labels)),
+            "note":
+                "Kurang dari 2 cluster valid"
+        }
+
+    if len(unique_labels) >= len(X_clean):
+
+        return {
+            "silhouette": None,
+            "dbi": None,
+            "chi": None,
+            "note": "Jumlah cluster tidak valid"
         }
 
     try:
@@ -76,12 +88,13 @@ def evaluate_clustering(X, labels):
             "chi":
                 round(float(chi), 4),
 
+            "total_cluster":
+                int(len(unique_labels)),
+
             "note": None
         }
 
     except Exception as e:
-
-        print(f"[EVALUATION ERROR] {str(e)}")
 
         return {
 
@@ -90,6 +103,9 @@ def evaluate_clustering(X, labels):
             "dbi": None,
 
             "chi": None,
+
+            "total_cluster":
+                int(len(unique_labels)),
 
             "note": str(e)
         }
@@ -113,6 +129,55 @@ def analyze_cluster_distribution(labels):
         int(k): int(v)
 
         for k, v in zip(unique, counts)
+    }
+
+# =====================================================
+# SMALL CLUSTER ANALYSIS
+# =====================================================
+
+def analyze_small_clusters(
+
+    distribution,
+
+    min_cluster_size=5
+):
+
+    """
+    Analisis cluster kecil.
+
+    Cluster kecil:
+    - sulit diinterpretasi
+    - kurang stabil
+    - kurang representatif
+    """
+
+    small_clusters = {
+
+        str(cluster): count
+
+        for cluster, count in distribution.items()
+
+        if cluster != -1 and count < min_cluster_size
+    }
+
+    total_small_clusters = len(
+        small_clusters
+    )
+
+    total_small_members = sum(
+        small_clusters.values()
+    )
+
+    return {
+
+        "small_clusters":
+            small_clusters,
+
+        "total_small_clusters":
+            total_small_clusters,
+
+        "total_small_members":
+            total_small_members
     }
 
 
@@ -229,6 +294,16 @@ def select_best_model(results):
         for m in valid_models.values()
     ) or 1
 
+    min_dbi = min(
+    m["dbi"]
+    for m in valid_models.values()
+    )
+
+    min_chi = min(
+        m["chi"]
+        for m in valid_models.values()
+    )
+
     # =================================================
     # HITUNG SCORE
     # =================================================
@@ -237,13 +312,88 @@ def select_best_model(results):
 
     for algo_name, metric in valid_models.items():
 
+        result = results[algo_name]
+
+        normalized_dbi = (
+
+            (metric["dbi"] - min_dbi)
+
+            / (max_dbi - min_dbi + 1e-9)
+        )
+
+        normalized_chi = (
+
+            (metric["chi"] - min_chi)
+
+            / (max_chi - min_chi + 1e-9)
+        )
+
+        noise_penalty = result.get(
+            "extra",
+            {}
+        ).get(
+            "noise",
+            {}
+        ).get(
+            "noise_percentage",
+            0
+        )
+
+        # =================================================
+        # CLUSTER STABILITY ANALYSIS
+        # =================================================
+
+        distribution = result.get(
+            "distribution",
+            {}
+        )
+
+        cluster_analysis = analyze_small_clusters(
+            distribution
+        )
+
+        small_cluster_count = cluster_analysis.get(
+            "total_small_clusters",
+            0
+        )
+
+        small_member_count = cluster_analysis.get(
+            "total_small_members",
+            0
+        )
+
+        total_data = sum(
+            distribution.values()
+        ) or 1
+
+        # =================================================
+        # STABILITY PENALTY
+        # =================================================
+
+        stability_penalty = 0
+
+        # cluster kecil terlalu banyak
+        stability_penalty += (
+            small_cluster_count * 0.03
+        )
+
+        # terlalu banyak siswa di tiny cluster
+        stability_penalty += (
+            (small_member_count / total_data)
+            * 0.15
+        )
+
         score = (
 
             metric["silhouette"]
 
-            - (metric["dbi"] / max_dbi)
+            - normalized_dbi
 
-            + (metric["chi"] / max_chi)
+            + normalized_chi
+
+            - noise_penalty
+
+            - stability_penalty
         )
 
         score = round(float(score), 4)

@@ -707,9 +707,15 @@ class AdminRunAnalysisView(APIView):
 
                 }, status=400)
 
-            result = run_selected_algorithm(
-                algorithm
-            )
+            if algorithm == "COMPARE":
+
+                result = run_all_algorithms()
+
+            else:
+
+                result = run_selected_algorithm(
+                    algorithm
+                )
 
             return Response(result)
 

@@ -8,6 +8,8 @@ from ..evaluation_service import (
     noise_statistics
 )
 
+from ..preprocessing import RANDOM_STATE
+
 
 # =====================================================
 # KMEANS++ PIPELINE
@@ -24,7 +26,7 @@ def run_kmeans_pipeline(
 
     max_iter=300,
 
-    random_state=42
+    random_state=RANDOM_STATE
 ):
 
     """
@@ -59,6 +61,14 @@ def run_kmeans_pipeline(
     # VALIDASI DATA
     # =================================================
 
+    X = np.array(X)
+
+    if X.ndim != 2:
+
+        raise ValueError(
+            "Input clustering harus 2 dimensi"
+        )
+    
     if len(X) < n_clusters:
 
         raise ValueError(
@@ -69,8 +79,6 @@ def run_kmeans_pipeline(
     # =================================================
     # BUILD MODEL
     # =================================================
-
-    np.random.seed(random_state)
 
     model = KMeans(
 

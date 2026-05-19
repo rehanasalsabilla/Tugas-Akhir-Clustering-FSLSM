@@ -11,6 +11,7 @@ from ..evaluation_service import (
     noise_statistics
 )
 
+LOW_CONFIDENCE_THRESHOLD = 0.5
 
 # =====================================================
 # HDBSCAN PIPELINE
@@ -57,6 +58,31 @@ def run_hdbscan_pipeline(
     # =================================================
     # VALIDASI DATA
     # =================================================
+    X = np.array(X)
+
+    if X.ndim != 2:
+
+        raise ValueError(
+            "Input clustering harus 2 dimensi"
+        )
+    
+    if np.isnan(X).any():
+
+        raise ValueError(
+            "Data clustering mengandung NaN"
+        )
+
+    if min_cluster_size < 2:
+
+        raise ValueError(
+            "min_cluster_size minimal 2"
+        )
+
+    if min_samples < 1:
+
+        raise ValueError(
+            "min_samples minimal 1"
+        )
 
     if len(X) < min_cluster_size:
 
@@ -149,7 +175,9 @@ def run_hdbscan_pipeline(
         low_confidence_count = int(
 
             np.sum(
-                np.array(probabilities) < 0.5
+                np.array(probabilities)
+
+                < LOW_CONFIDENCE_THRESHOLD
             )
         )
 

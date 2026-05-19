@@ -81,7 +81,11 @@
       </div>
 
       <h3 class="learning-label">
-        {{ hasil.label || 'Belum memiliki label gaya belajar spesifik' }}
+        {{
+          hasil.profile?.label
+          || hasil.label
+          || 'Belum memiliki label gaya belajar spesifik'
+        }}
       </h3>
 
       <div class="desc-box">

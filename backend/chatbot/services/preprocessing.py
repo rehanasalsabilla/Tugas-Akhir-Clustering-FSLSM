@@ -6,7 +6,7 @@ from sklearn.preprocessing import StandardScaler
 # =====================================================
 # KONSTANTA FSLSM
 # =====================================================
-
+RANDOM_STATE = 42
 FSLSM_FEATURES = [
 
     "active_reflective",
@@ -20,6 +20,7 @@ FSLSM_FEATURES = [
 
 ILS_MIN = -11
 ILS_MAX = 11
+MIN_STUDENTS = 10
 
 
 # =====================================================
@@ -33,6 +34,15 @@ def validate_features(data):
         raise ValueError(
             "Dataset siswa kosong"
         )
+
+    if len(data) < MIN_STUDENTS:
+
+        raise ValueError(
+
+            f"Minimal diperlukan "
+            f"{MIN_STUDENTS} siswa "
+            f"untuk clustering."
+        )   
 
     for item in data:
 
@@ -124,7 +134,16 @@ def validate_duplicate(X):
             duplicate_count,
 
         "duplicate_indices":
-            duplicate_indices
+            duplicate_indices,
+
+        "duplicate_percentage": (
+            round(
+                (duplicate_count / len(X)) * 100,
+                2
+            )
+            if len(X) > 0
+            else 0
+        ) 
     }
 
 
@@ -136,14 +155,21 @@ def convert_to_numeric(X):
 
     try:
 
-        return X.astype(float)
+        X = X.astype(float)
+
+        if np.isnan(X).any():
+
+            raise ValueError(
+                "Terdapat nilai non numerik"
+            )
+
+        return X
 
     except Exception as e:
 
         raise ValueError(
             f"Gagal konversi numerik: {str(e)}"
         )
-
 
 # =====================================================
 # VALIDASI MISSING / INFINITE
@@ -219,10 +245,41 @@ def validate_range(X, student_info):
         )
 
 
+def validate_outlier(X):
+
+    std = np.std(X, axis=0)
+
+    std[std == 0] = 1
+
+    z_scores = np.abs(
+
+        (X - np.mean(X, axis=0))
+
+        / std
+    )
+
+    if (z_scores > 5).any():
+
+        print(
+            "[WARNING] Extreme outlier detected"
+        )
+        
+
+def validate_constant_feature(X):
+
+    stds = np.std(X, axis=0)
+
+    if np.any(stds == 0):
+
+        raise ValueError(
+
+            "Terdapat feature "
+            "dengan variansi nol"
+        )
+
 # =====================================================
 # STANDARD SCALING
 # =====================================================
-
 def scale_features(X):
 
     scaler = StandardScaler()
@@ -268,6 +325,10 @@ def preprocess_pipeline(data):
 
     validate_missing(X_raw)
 
+    validate_constant_feature(X_raw)
+
+    validate_outlier(X_raw)
+
     # =================================================
     # VALIDASI RANGE
     # =================================================
@@ -305,6 +366,8 @@ def preprocess_pipeline(data):
 
         f"Features={X_scaled.shape[1]} | "
 
+        f"Shape={X_scaled.shape} | "
+
         f"Duplicates={duplicate_info['duplicate_count']}"
     )
 
@@ -333,7 +396,10 @@ def preprocess_pipeline(data):
             scaler.mean_.tolist(),
 
         "scaler_scale":
-            scaler.scale_.tolist()
+            scaler.scale_.tolist(),
+
+        "scaler_type":
+            "StandardScaler"
     }
 
     # =================================================

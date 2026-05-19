@@ -9,7 +9,10 @@ from ..models import SkorDimensi
 # PREPROCESSING
 # =====================================================
 
-from .preprocessing import preprocess_pipeline
+from .preprocessing import (
+    preprocess_pipeline,
+    RANDOM_STATE
+)
 
 # =====================================================
 # CLUSTERING
@@ -69,7 +72,7 @@ BEST_CONFIG = {
         "init": "k-means++",
         "n_init": 10,
         "max_iter": 300,
-        "random_state": 42,
+        "random_state": RANDOM_STATE,
     },
 
     "kmeans_umap": {
@@ -77,33 +80,49 @@ BEST_CONFIG = {
         "init": "k-means++",
         "n_init": 10,
         "max_iter": 300,
-        "random_state": 42,
+        "random_state": RANDOM_STATE,
     },
 
-    "fcm": {
+    "fcm_scaled": {
         "n_clusters": 2,
         "m": 2.0,
         "error": 0.005,
         "maxiter": 1000,
-        "seed": 42,
+        "seed": RANDOM_STATE,
     },
 
-    "dbscan": {
+    "fcm_umap": {
+        "n_clusters": 7,
+        "m": 2.0,
+        "error": 0.005,
+        "maxiter": 1000,
+        "seed": RANDOM_STATE,
+    },
+    "dbscan_scaled": {
         "eps": 1.0,
         "min_samples": 3,
     },
 
-    "hdbscan": {
+    "dbscan_umap": {
+        "eps": 0.5,
+        "min_samples": 5,
+    },
+
+    "hdbscan_scaled": {
         "min_cluster_size": 5,
         "min_samples": 3,
-        "prediction_data": True,
+    },
+
+    "hdbscan_umap": {
+        "min_cluster_size": 10,
+        "min_samples": 5,
     },
 
     "umap": {
         "n_neighbors": 15,
         "min_dist": 0.1,
         "n_components": 2,
-        "random_state": 42,
+        "random_state": RANDOM_STATE,
     }
 }
 
@@ -151,25 +170,40 @@ def run_all_algorithms():
         # NON UMAP
         # =================================================
 
+        print("[RUNNING] KMeans")
+
         results["KMeans++"] = run_kmeans_pipeline(
             X_scaled,
             **BEST_CONFIG["kmeans_scaled"]
         )
+        print("[DONE] KMeans")
+
+
+        print("[RUNNING] FCM")
 
         results["FCM"] = run_fcm_pipeline(
             X_scaled,
-            **BEST_CONFIG["fcm"]
+            **BEST_CONFIG["fcm_scaled"]
         )
+        print("[DONE] FCM")
+
+
+        print("[RUNNING] DBSCAN")
 
         results["DBSCAN"] = run_dbscan_pipeline(
             X_scaled,
-            **BEST_CONFIG["dbscan"]
+            **BEST_CONFIG["dbscan_scaled"]
         )
+        print("[DONE] DBSCAN")
+
+
+        print("[RUNNING] HDBSCAN")
 
         results["HDBSCAN"] = run_hdbscan_pipeline(
             X_scaled,
-            **BEST_CONFIG["hdbscan"]
+            **BEST_CONFIG["hdbscan_scaled"]
         )
+        print("[DONE] HDBSCAN")
 
         # =================================================
         # UMAP
@@ -193,28 +227,34 @@ def run_all_algorithms():
 
         results["UMAP + FCM"] = run_fcm_pipeline(
             X_umap,
-            **BEST_CONFIG["fcm"]
+            **BEST_CONFIG["fcm_umap"]
         )
 
         results["UMAP + DBSCAN"] = run_dbscan_pipeline(
             X_umap,
-            **BEST_CONFIG["dbscan"]
+            **BEST_CONFIG["dbscan_umap"]
         )
 
         results["UMAP + HDBSCAN"] = run_hdbscan_pipeline(
             X_umap,
-            **BEST_CONFIG["hdbscan"]
+            **BEST_CONFIG["hdbscan_umap"]
         )
 
         # =================================================
         # BEST MODEL
-        # =================================================
+        # ================================================= 
 
         best_algorithm = select_best_model(results)
 
         best_result = results[best_algorithm]
 
         labels = np.array(best_result["labels"])
+
+        if len(labels) != len(student_info):
+
+            raise ValueError(
+            "Jumlah label dan siswa tidak sama"
+        )
 
         if len(labels) == 0:
 
@@ -251,9 +291,11 @@ def run_all_algorithms():
 
         valid_clusters = len(
 
-            [k for k in np.unique(labels)
-
-            if k != -1]
+            set(
+                int(x)
+                for x in labels
+                if int(x) != -1
+            )
         )
 
         # =================================================
@@ -303,7 +345,7 @@ def run_all_algorithms():
                 continue
 
             cluster_info = cluster_interpretation.get(
-                cluster_id,
+                str(cluster_id),
                 {}
             )
 
@@ -375,7 +417,7 @@ def run_all_algorithms():
                 continue
 
             cluster_info = cluster_interpretation.get(
-                cluster_id,
+                str(cluster_id),
                 {}
             )
 
@@ -416,7 +458,7 @@ def run_all_algorithms():
 
                 "total_siswa": len(detail_siswa),
 
-                "total_cluster": len(cluster_summary),
+                "total_cluster": valid_clusters,
             },
 
             "evaluation":
@@ -432,13 +474,12 @@ def run_all_algorithms():
                 noise_info,
 
             "students":
-                detail_siswa,   
-
-            "all_results":
-                results
+                detail_siswa
         }
 
     except Exception as e:
+
+        print(f"[RUN_ALL_ERROR] {e}")
 
         return {
 
@@ -446,6 +487,7 @@ def run_all_algorithms():
 
             "message": str(e)
         }
+
 
 # =====================================================
 # ADMIN - RUN SELECTED ALGORITHM
@@ -506,8 +548,8 @@ def run_selected_algorithm(algorithm_name):
         # =================================================
         # RUN SELECTED ALGORITHM
         # =================================================
-
-        if "KMeans" in algorithm_name:
+        algorithm_name = algorithm_name.upper()
+        if "KMEANS" in algorithm_name:
 
             if use_umap:
 
@@ -525,10 +567,19 @@ def run_selected_algorithm(algorithm_name):
 
         elif "FCM" in algorithm_name:
 
-            result = run_fcm_pipeline(
-                X_input,
-                **BEST_CONFIG["fcm"]
-            )
+            if use_umap:
+
+                result = run_fcm_pipeline(
+                    X_input,
+                    **BEST_CONFIG["fcm_umap"]
+                )
+
+            else:
+
+                result = run_fcm_pipeline(
+                    X_input,
+                    **BEST_CONFIG["fcm_scaled"]
+                )
 
         elif (
             "DBSCAN" in algorithm_name
@@ -536,17 +587,35 @@ def run_selected_algorithm(algorithm_name):
             "HDBSCAN" not in algorithm_name
         ):
 
-            result = run_dbscan_pipeline(
-                X_input,
-                **BEST_CONFIG["dbscan"]
-            )
+            if use_umap:
+
+                result = run_dbscan_pipeline(
+                    X_input,
+                    **BEST_CONFIG["dbscan_umap"]
+                )
+
+            else:
+
+                result = run_dbscan_pipeline(
+                    X_input,
+                    **BEST_CONFIG["dbscan_scaled"]
+                )
 
         elif "HDBSCAN" in algorithm_name:
 
-            result = run_hdbscan_pipeline(
-                X_input,
-                **BEST_CONFIG["hdbscan"]
-            )
+            if use_umap:
+
+                result = run_hdbscan_pipeline(
+                    X_input,
+                    **BEST_CONFIG["hdbscan_umap"]
+                )
+
+            else:
+
+                result = run_hdbscan_pipeline(
+                    X_input,
+                    **BEST_CONFIG["hdbscan_scaled"]
+                )
 
         else:
 
@@ -560,6 +629,12 @@ def run_selected_algorithm(algorithm_name):
         # =================================================
 
         labels = np.array(result["labels"])
+
+        if len(labels) != len(student_info):
+
+            raise ValueError(
+                "Jumlah label dan siswa tidak sama"
+            )
 
         if len(labels) == 0:
 
@@ -596,12 +671,13 @@ def run_selected_algorithm(algorithm_name):
         # =================================================
         # TOTAL VALID CLUSTER
         # =================================================
-
         valid_clusters = len(
 
-            [k for k in np.unique(labels)
-
-             if k != -1]
+            set(
+                int(x)
+                for x in labels
+                if int(x) != -1
+            )
         )
 
         # =================================================
@@ -651,7 +727,7 @@ def run_selected_algorithm(algorithm_name):
                 continue
 
             cluster_info = cluster_interpretation.get(
-                cluster_id,
+                str(cluster_id),
                 {}
             )
 
@@ -723,7 +799,7 @@ def run_selected_algorithm(algorithm_name):
                 continue
 
             cluster_info = cluster_interpretation.get(
-                cluster_id,
+                str(cluster_id),
                 {}
             )
 
@@ -764,7 +840,7 @@ def run_selected_algorithm(algorithm_name):
 
                 "total_siswa": len(detail_siswa),
 
-                "total_cluster": len(cluster_summary),
+                "total_cluster": valid_clusters,
             },  
 
             "evaluation":
@@ -787,6 +863,8 @@ def run_selected_algorithm(algorithm_name):
         }
 
     except Exception as e:
+
+        print(f"[RUN_SELECTED_ERROR] {e}")
 
         return {
 

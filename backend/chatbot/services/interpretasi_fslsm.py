@@ -157,6 +157,8 @@ def generate_human_label(interpretasi):
 
     processing = interpretasi["processing"]
 
+    perception = interpretasi["perception"]
+
     return (
 
         f"{input_style['strength'].capitalize()} "
@@ -165,7 +167,9 @@ def generate_human_label(interpretasi):
 
         f"{understanding['label']} - "
 
-        f"{processing['label']}"
+        f"{processing['label']} - "
+
+        f"{perception['label']}"
     )
 
 

@@ -1,6 +1,7 @@
 import numpy as np
 
 import umap
+from .preprocessing import RANDOM_STATE
 
 
 # =====================================================
@@ -19,7 +20,7 @@ def run_umap(
 
     metric="euclidean",
 
-    random_state=42,
+    random_state=RANDOM_STATE,
 
     densmap=False,
 
@@ -70,9 +71,21 @@ def run_umap(
 
         X_scaled = np.array(X_scaled)
 
+        if X_scaled.ndim != 2:
+
+            raise ValueError(
+                "Input UMAP harus 2 dimensi"
+            )
+
         # =================================================
         # VALIDASI DATA
         # =================================================
+
+        if X_scaled.size == 0:
+
+            raise ValueError(
+                "Input UMAP kosong"
+            )
 
         if len(X_scaled) < 3:
 
@@ -115,7 +128,7 @@ def run_umap(
 
             random_state=random_state,
 
-            transform_seed=random_state,
+            # transform_seed=random_state,
 
             densmap=densmap,
 

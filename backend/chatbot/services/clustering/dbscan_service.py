@@ -58,11 +58,37 @@ def run_dbscan_pipeline(
     # VALIDASI DATA
     # =================================================
 
+    X = np.array(X)
+
+    if X.ndim != 2:
+
+        raise ValueError(
+            "Input clustering harus 2 dimensi"
+        )
+
+    if np.isnan(X).any():
+
+        raise ValueError(
+            "Data clustering mengandung NaN"
+        )
+
     if len(X) < min_samples:
 
         raise ValueError(
             "Jumlah data terlalu sedikit "
             "untuk DBSCAN"
+        )
+
+    if min_samples < 1:
+
+        raise ValueError(
+            "min_samples minimal 1"
+        )
+
+    if eps <= 0:
+
+        raise ValueError(
+            "eps harus lebih besar dari 0"
         )
 
     # =================================================

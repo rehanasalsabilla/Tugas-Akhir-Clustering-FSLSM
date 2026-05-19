@@ -38,22 +38,119 @@
           <small>Data responden masuk</small>
         </div>
 
-<div class="stat-card orange">
-  <h3>Jumlah Kelas</h3>
-  
-  <div class="status-display">
+        <div class="stat-card orange">
+          <h3>Jumlah Kelas</h3>
 
-  <span
-    class="status-badge"
-  >
-    {{ analysisResult?.summary?.total_cluster || 0 }} Kelas
-  </span>
+          <div class="status-display">
+            <span
+              class="status-badge"
+            >
+              {{ analysisResult?.summary?.total_cluster || 0 }} Kelas
+            </span>
+          </div>
+        </div>
+      </div>
 
-</div>
+      <!-- ===================== FSLSM GUIDE ===================== -->
+      <div class="guide-card">
 
-</div>
+        <div class="guide-header">
+
+          <h3>📘 Panduan Dimensi FSLSM</h3>
+
+          <p>
+            Penjelasan singkat karakteristik tiap dimensi gaya belajar
+            berdasarkan model Felder-Silverman Learning Style Model (FSLSM).
+          </p>
+
+        </div>
+
+        <div class="table-responsive">
+
+          <table class="data-table">
+
+            <thead>
+              <tr>
+                <th>Dimensi</th>
+                <th>Tipe</th>
+                <th>Karakteristik</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr>
+                <td>Processing</td>
+                <td><strong>Active</strong></td>
+                <td>
+                  Belajar melalui praktik, diskusi, dan aktivitas langsung.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Processing</td>
+                <td><strong>Reflective</strong></td>
+                <td>
+                  Memahami materi melalui refleksi dan pemikiran mandiri.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Perception</td>
+                <td><strong>Sensing</strong></td>
+                <td>
+                  Menyukai fakta konkret, latihan praktis, dan contoh nyata.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Perception</td>
+                <td><strong>Intuitive</strong></td>
+                <td>
+                  Menyukai konsep abstrak, teori, dan eksplorasi ide baru.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Input</td>
+                <td><strong>Visual</strong></td>
+                <td>
+                  Mudah memahami diagram, gambar, video, dan ilustrasi.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Input</td>
+                <td><strong>Verbal</strong></td>
+                <td>
+                  Lebih nyaman belajar melalui teks dan penjelasan verbal.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Understanding</td>
+                <td><strong>Sequential</strong></td>
+                <td>
+                  Memahami materi secara bertahap dan terstruktur.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Understanding</td>
+                <td><strong>Global</strong></td>
+                <td>
+                  Memahami gambaran besar terlebih dahulu sebelum detail.
+                </td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
 
       </div>
+
     </div>
 
     <!-- ===================== DATA SISWA ===================== -->
@@ -205,6 +302,46 @@
 
           </div>
 
+          <!-- ================= CLUSTER TAG ================= -->
+          <div class="viz-card">
+
+            <h5>🏷️ Identitas Tiap Kelas</h5>
+
+            <table class="data-table">
+
+              <thead>
+                <tr>
+                  <th>Kelas</th>
+                  <th>Identitas Gaya Belajar</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr
+                  v-for="item in analysisResult.clusters"
+                  :key="item.cluster"
+                >
+
+                  <td>
+                    <strong>
+                      Kelas {{ item.cluster }}
+                    </strong>
+                  </td>
+
+                  <td>
+                    {{ item.label }}
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+          <!-- ================= TABLE CARD ================= -->
           <div class="viz-card">
             <div class="table-header">
 
@@ -843,6 +980,31 @@ onMounted(() => {
   opacity: 0.95;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+}
+
+.guide-card {
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 14px;
+  padding: 24px;
+  margin-top: 28px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+}
+
+.guide-header {
+  margin-bottom: 20px;
+}
+
+.guide-header h3 {
+  margin: 0 0 8px;
+  color: var(--text-dark);
+}
+
+.guide-header p {
+  margin: 0;
+  color: #777;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 .result-value {

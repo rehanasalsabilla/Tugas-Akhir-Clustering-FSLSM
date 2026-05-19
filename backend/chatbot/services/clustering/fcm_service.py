@@ -11,6 +11,8 @@ from ..evaluation_service import (
     noise_statistics
 )
 
+from ..preprocessing import RANDOM_STATE
+AMBIGUOUS_THRESHOLD = 0.6
 
 # =====================================================
 # FUZZY C-MEANS PIPELINE
@@ -28,7 +30,7 @@ def run_fcm_pipeline(
 
     maxiter=1000,
 
-    seed=42
+    seed=RANDOM_STATE
 ):
 
     """
@@ -63,6 +65,20 @@ def run_fcm_pipeline(
     # VALIDASI DATA
     # =================================================
 
+    X = np.array(X)
+
+    if np.isnan(X).any():
+
+        raise ValueError(
+            "Data clustering mengandung NaN"
+        )
+
+    if X.ndim != 2:
+
+        raise ValueError(
+            "Input clustering harus 2 dimensi"
+        )
+    
     if len(X) < n_clusters:
 
         raise ValueError(
@@ -150,7 +166,9 @@ def run_fcm_pipeline(
     )
 
     ambiguous_count = int(
-        np.sum(membership_max < 0.6)
+        np.sum(
+            membership_max < AMBIGUOUS_THRESHOLD
+        )
     )
 
     # =================================================

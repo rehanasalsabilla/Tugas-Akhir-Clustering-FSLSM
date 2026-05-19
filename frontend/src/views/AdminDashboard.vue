@@ -28,6 +28,7 @@
       </button>
     </div>
 
+
     <!-- ===================== OVERVIEW ===================== -->
     <div v-if="currentTab === 'Overview'" class="tab-content fade-in">
       <div class="stats-grid">
@@ -49,21 +50,108 @@
             Algoritma clustering tersedia
           </small>
         </div>
+      </div>
 
-        <div class="stat-card orange">
-          <h3>Status Sistem</h3>
 
-          <div class="number">
-            Aktif
-          </div>
+      <!-- ===================== FSLSM GUIDE ===================== -->
+      <div class="guide-card">
 
-          <small>
-            Pipeline machine learning siap digunakan
-          </small>
+        <div class="guide-header">
+          <h3>📘 Panduan Dimensi FSLSM</h3>
+
+          <p>
+            Penjelasan singkat karakteristik tiap dimensi gaya belajar
+            berdasarkan model Felder-Silverman Learning Style Model (FSLSM).
+          </p>
+        </div>
+
+        <div class="table-responsive">
+
+          <table class="data-table">
+
+            <thead>
+              <tr>
+                <th>Dimensi</th>
+                <th>Tipe</th>
+                <th>Karakteristik</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr>
+                <td>Processing</td>
+                <td><strong>Active</strong></td>
+                <td>
+                  Suka belajar melalui praktik, diskusi, dan aktivitas langsung.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Processing</td>
+                <td><strong>Reflective</strong></td>
+                <td>
+                  Cenderung memahami materi melalui refleksi dan pemikiran mandiri.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Perception</td>
+                <td><strong>Sensing</strong></td>
+                <td>
+                  Menyukai fakta konkret, contoh nyata, dan pembelajaran praktis.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Perception</td>
+                <td><strong>Intuitive</strong></td>
+                <td>
+                  Menyukai konsep, teori, inovasi, dan eksplorasi ide baru.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Input</td>
+                <td><strong>Visual</strong></td>
+                <td>
+                  Lebih mudah memahami gambar, diagram, video, dan ilustrasi.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Input</td>
+                <td><strong>Verbal</strong></td>
+                <td>
+                  Lebih nyaman belajar melalui teks, membaca, dan penjelasan verbal.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Understanding</td>
+                <td><strong>Sequential</strong></td>
+                <td>
+                  Memahami materi secara bertahap dan terstruktur step-by-step.
+                </td>
+              </tr>
+
+              <tr>
+                <td>Understanding</td>
+                <td><strong>Global</strong></td>
+                <td>
+                  Cenderung memahami gambaran besar terlebih dahulu sebelum detail.
+                </td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
         </div>
 
       </div>
     </div>
+
 
     <!-- ===================== DATA SISWA ===================== -->
     <div v-if="currentTab === 'Data Siswa'" class="tab-content fade-in">
@@ -109,6 +197,7 @@
       </div>
     </div>
 
+
     <!-- ===================== Analisis Gaya Belajar ===================== -->
     <div v-if="currentTab === 'Analisis Gaya Belajar'" class="tab-content fade-in">
       
@@ -120,18 +209,6 @@
         </div>
 
         <div class="actions">
-          <select
-            v-model="selectedAlgorithm"
-            class="algorithm-dropdown"
-          >
-            <option
-              v-for="algo in algorithmOptions"
-              :key="algo"
-              :value="algo"
-            >
-              {{ algo }}
-            </option>
-          </select>
 
           <button @click="runAnalysis" class="btn-run" :disabled="isAnalyzing">
             {{ isAnalyzing ? '⏳ Sedang Menganalisis...' : '▶ Jalankan Analisis' }}
@@ -145,6 +222,76 @@
             📊 {{ showVisualization ? 'Sembunyikan Visualisasi' : 'Visualisasi Analisis' }}
           </button>
         </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div class="analysis-config">
+
+        <!-- LEFT -->
+        <div class="config-card">
+
+          <label class="config-label">
+            Pilih Algoritma
+          </label>
+
+          <select
+            v-model="selectedAlgorithm"
+            class="algorithm-dropdown"
+          >
+            <option
+              v-for="algo in algorithmOptions"
+              :key="algo"
+              :value="algo"
+            >
+              {{ algo }}
+            </option>
+          </select>
+
+        </div>
+
+        <!-- RIGHT -->
+        <div class="config-card">
+
+          <label class="config-label">
+            Best Algorithm
+          </label>
+
+          <div class="best-model-placeholder">
+
+            <template
+              v-if="
+                analysisResult?.summary?.best_model
+              "
+            >
+
+              <strong>
+                🏆 {{
+                  analysisResult.summary.best_model
+                }}
+              </strong>
+
+              <p>
+                Model terbaik berdasarkan evaluasi clustering.
+              </p>
+
+            </template>
+
+            <template v-else>
+
+              <strong>
+                Belum ada hasil compare
+              </strong>
+
+              <p>
+                Jalankan mode COMPARE untuk melihat model terbaik.
+              </p>
+
+            </template>
+
+          </div>
+
+        </div>
+
       </div>
 
       <div v-if="isAnalyzing" class="analysis-loading">
@@ -302,6 +449,49 @@
 
           </div>
 
+          <!-- ================= CLUSTER TAG ================= -->
+          <div class="viz-card">
+
+            <h5>🏷️ Identitas Tiap Kelas</h5>
+
+            <table class="data-table">
+
+              <thead>
+                <tr>
+                  <th>Kelas</th>
+                  <th>Identitas Gaya Belajar</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr
+                  v-for="item in analysisResult.clusters"
+                  :key="item.cluster"
+                >
+
+                  <td>
+                    <strong>
+                      {{
+                        Number(item.cluster) === -1
+                          ? 'Noise / Outlier'
+                          : `Kelas ${item.cluster}`
+                      }}
+                    </strong>
+                  </td>
+
+                  <td>
+                    {{ item.label }}
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
           <!-- ================= TABLE CARD ================= -->
           <div class="viz-card">
 
@@ -320,7 +510,11 @@
                   :key="cluster"
                   :value="cluster"
                 >
-                  Cluster {{ cluster }}
+                  {{
+                    Number(cluster) === -1
+                    ? 'Noise / Outlier'
+                    : `Cluster ${cluster}`
+                  }}
                 </option>
 
               </select>
@@ -360,7 +554,11 @@
                     <td>{{ siswa.nama }}</td>
 
                     <td>
-                      Cluster {{ siswa.cluster }}
+                      {{
+                        Number(siswa.cluster) === -1
+                          ? 'Noise/Outlier'
+                          : `Cluster ${siswa.cluster}`
+                      }}
                     </td>
 
                     <td>
@@ -391,7 +589,7 @@
         <div class="model-results">
 
           <div class="result-card model-selected">
-            <h5>Algoritma Dipilih</h5>
+            <h5>Mode Analisis</h5>
             <div class="result-value">
               {{ selectedAlgorithm || '-' }}
             </div>
@@ -482,9 +680,10 @@ const chartOptionsPie = {
 
 const selectedCluster = ref('all')
 
-const selectedAlgorithm = ref('UMAP + HDBSCAN')
+const selectedAlgorithm = ref('COMPARE')
 
 const algorithmOptions = [
+  'COMPARE',
   'UMAP + HDBSCAN',
   'UMAP + KMEANS++',
   'UMAP + FCM',
@@ -494,7 +693,7 @@ const algorithmOptions = [
   'KMEANS++',
   'FCM',
   'DBSCAN'
-]
+] 
 
 const availableClusters = computed(() => {
 
@@ -569,9 +768,15 @@ const syncPieChartData = () => {
 
   chartDataPie.value = {
 
-    labels: clusters.map(
-      c => `Cluster ${c.cluster}`
-    ),
+    labels: clusters.map(c => {
+
+      if (Number(c.cluster) === -1) {
+        return 'Noise / Outlier'
+      }
+
+      return `Cluster ${c.cluster}`
+
+    }),
 
     datasets: [
       {
@@ -795,6 +1000,31 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 20px;
+}
+
+.guide-card {
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 14px;
+  padding: 24px;
+  margin-top: 28px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+}
+
+.guide-header {
+  margin-bottom: 20px;
+}
+
+.guide-header h3 {
+  margin: 0 0 8px;
+  color: var(--text-dark);
+}
+
+.guide-header p {
+  margin: 0;
+  color: #777;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 .stat-card {
@@ -1370,6 +1600,47 @@ onMounted(() => {
 .algorithm-dropdown:focus {
   outline: none;
   border-color: #667eea;
+}
+
+.analysis-config {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.config-card {
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.config-label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--text-dark);
+}
+
+.best-model-placeholder strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--primary);
+}
+
+.best-model-placeholder p {
+  margin: 0;
+  color: #777;
+  line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+
+  .analysis-config {
+    grid-template-columns: 1fr;
+  }
+
 }
 
 </style>
