@@ -30,6 +30,11 @@ from .services.pipeline_service import (
     run_selected_algorithm
 )
 
+from .services.interpretasi_fslsm import (
+    generate_human_label,
+    interpretasi_fslsm_single
+)
+
 # --- VIEW 0: LOGIN CUSTOM (Supaya Frontend dapat Nama User) ---
 class CustomLoginView(ObtainAuthToken):
     def post(self, request, *args, **kwargs):
@@ -307,6 +312,8 @@ class JalankanAnalisisView(APIView):
                             algoritma=best_algorithm,
 
                             label_cluster=item["cluster"],
+
+                            label_gaya_belajar=item["label"],
 
                             interpretasi=item[
                                 "interpretasi"
@@ -609,6 +616,10 @@ class LatestAnalysisView(APIView):
 
                     "jumlah_siswa":
                         int(total),
+
+                    "label":
+                        sample.label_gaya_belajar
+                        if sample else "-",
 
                     "interpretasi":
                         sample.interpretasi

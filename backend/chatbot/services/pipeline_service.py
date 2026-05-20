@@ -345,7 +345,7 @@ def run_all_algorithms():
                 continue
 
             cluster_info = cluster_interpretation.get(
-                str(cluster_id),
+                cluster_id,
                 {}
             )
 
@@ -417,7 +417,7 @@ def run_all_algorithms():
                 continue
 
             cluster_info = cluster_interpretation.get(
-                str(cluster_id),
+                cluster_id,
                 {}
             )
 
@@ -727,7 +727,7 @@ def run_selected_algorithm(algorithm_name):
                 continue
 
             cluster_info = cluster_interpretation.get(
-                str(cluster_id),
+                cluster_id,
                 {}
             )
 
@@ -799,7 +799,7 @@ def run_selected_algorithm(algorithm_name):
                 continue
 
             cluster_info = cluster_interpretation.get(
-                str(cluster_id),
+                cluster_id,
                 {}
             )
 

@@ -113,6 +113,11 @@ class HasilClustering(models.Model):
 
     label_cluster = models.IntegerField()
 
+    label_gaya_belajar = models.TextField(
+        blank=True,
+        null=True
+    )
+
     interpretasi = models.TextField(
         null=True,
         blank=True

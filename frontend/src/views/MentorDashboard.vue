@@ -331,7 +331,7 @@
 
                   <td>
                     {{ item.label }}
-                  </td>
+                  </td> 
 
                 </tr>
 
