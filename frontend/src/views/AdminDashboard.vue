@@ -492,6 +492,54 @@
 
           </div>
 
+          <!-- ================= KARAKTERISTIK KELAS ================= -->
+          <div class="viz-card">
+
+            <h5>📘 Karakteristik & Rekomendasi Tiap Kelas</h5>
+
+            <table class="data-table">
+
+              <thead>
+                <tr>
+                  <th>Kelas</th>
+                  <th>Karakteristik</th>
+                  <th>Rekomendasi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr
+                  v-for="item in analysisResult.clusters"
+                  :key="'detail-' + item.cluster"
+                >
+
+                  <td>
+                    <strong>
+                      {{
+                        Number(item.cluster) === -1
+                          ? 'Noise / Outlier'
+                          : `Kelas ${item.cluster}`
+                      }}
+                    </strong>
+                  </td>
+
+                  <td>
+                    {{ item.interpretasi }}
+                  </td>
+
+                  <td>
+                    {{ item.rekomendasi }}
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
           <!-- ================= TABLE CARD ================= -->
           <div class="viz-card">
 
@@ -526,9 +574,7 @@
               <thead>
                 <tr>
                   <th>Nama</th>
-                  <th>Cluster</th>
-                  <th>Gaya Belajar</th>
-                  <th>Rekomendasi</th>
+                  <th>Kelas</th>
                 </tr>
               </thead>
 
@@ -537,7 +583,7 @@
                 <template v-if="filteredStudents.length === 0">
 
                   <tr>
-                    <td colspan="4"
+                    <td colspan="2"
                         style="padding:24px;text-align:center;color:grey;font-style:italic">
                       Tidak ada data. Jalankan analisis terlebih dahulu.
                     </td>
@@ -559,14 +605,6 @@
                           ? 'Noise/Outlier'
                           : `Cluster ${siswa.cluster}`
                       }}
-                    </td>
-
-                    <td>
-                      {{ siswa.interpretasi }}
-                    </td>
-
-                    <td>
-                      {{ siswa.rekomendasi }}
                     </td>
                   </tr>
 

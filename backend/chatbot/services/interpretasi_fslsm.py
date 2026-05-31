@@ -374,3 +374,95 @@ def generate_cluster_interpretation(
         }
 
     return hasil
+
+# =====================================================
+# INTERPRETASI KHUSUS SISWA
+# =====================================================
+
+def generate_student_interpretation(label_gaya_belajar):
+
+    hasil = []
+
+    # ==========================================
+    # INPUT STYLE
+    # ==========================================
+
+    if "Kuat Visual" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda lebih mudah memahami materi melalui gambar, diagram, ilustrasi, dan media visual lainnya."
+        )
+
+    elif "Moderat Visual" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda cukup terbantu dengan penggunaan media visual seperti gambar dan diagram, meskipun materi berbasis teks juga dapat dipahami dengan baik."
+        )
+
+    elif "Kuat Verbal" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda lebih nyaman memahami materi melalui teks, membaca, diskusi, dan penjelasan lisan."
+        )
+
+    elif "Moderat Verbal" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda cenderung nyaman belajar melalui teks dan penjelasan lisan, namun media visual juga tetap membantu proses belajar Anda."
+        )
+
+    elif "Balanced" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda dapat memahami materi dengan baik baik melalui media visual maupun penjelasan berbasis teks atau lisan."
+        )
+
+    # ==========================================
+    # UNDERSTANDING
+    # ==========================================
+
+    if "Sequential" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda lebih nyaman memahami materi secara bertahap dan terstruktur."
+        )
+
+    elif "Global" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda lebih mudah memahami gambaran besar terlebih dahulu sebelum mempelajari detailnya."
+        )
+
+    # ==========================================
+    # PROCESSING
+    # ==========================================
+
+    if "Reflective" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda cenderung meluangkan waktu untuk berpikir dan memahami materi secara mandiri sebelum berdiskusi atau mempraktikkan materi."
+        )
+
+    elif "Active" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda lebih mudah belajar melalui praktik langsung, aktivitas, dan diskusi bersama orang lain."
+        )
+
+    # ==========================================
+    # PERCEPTION
+    # ==========================================
+
+    if "Sensing" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda menyukai contoh nyata dan penerapan praktis dalam proses belajar."
+        )
+
+    elif "Intuitive" in label_gaya_belajar:
+
+        hasil.append(
+            "Anda tertarik pada konsep, teori, dan eksplorasi ide-ide baru."
+        )
+
+    return " ".join(hasil)

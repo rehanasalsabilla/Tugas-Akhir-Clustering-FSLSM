@@ -82,7 +82,8 @@
 
       <h3 class="learning-label">
         {{
-          hasil.profile?.label
+          hasil.label_gaya_belajar
+          || hasil.profile?.label
           || hasil.label
           || 'Belum memiliki label gaya belajar spesifik'
         }}
@@ -111,27 +112,37 @@
 </div>
 
     <div class="info-section container">
-      <h3>Apa itu FSLSM?</h3>
+      <h2>Apa itu FSLSM?</h2>
+      <p class="fslsm-desc">
+      FSLSM (Felder-Silverman Learning Style Model) merupakan model yang
+      digunakan untuk mengidentifikasi kecenderungan gaya belajar seseorang.
+      Hasil yang ditampilkan pada dashboard menunjukkan kombinasi karakteristik
+      belajar yang paling dominan berdasarkan jawaban kuesioner yang telah Anda isi.
+      </p>
       <div class="info-grid">
         <div class="info-card">
           <span class="emoji">👀</span>
           <h4>Visual vs Verbal</h4>
-          <p>Apakah kamu lebih suka gambar atau kata-kata?</p>
+          <p>Visual → lebih mudah memahami gambar, diagram, video, dan ilustrasi.</p>
+          <p>Verbal → lebih mudah memahami teks, penjelasan lisan, dan kata-kata.</p>
         </div>
         <div class="info-card">
           <span class="emoji">🏃</span>
           <h4>Active vs Reflective</h4>
-          <p>Apakah kamu suka praktek langsung atau mikir dulu?</p>
+          <p>Active → belajar melalui praktik, diskusi, dan aktivitas langsung.</p>
+          <p>Reflective → belajar melalui pemikiran, refleksi, dan analisis.</p>
         </div>
         <div class="info-card">
           <span class="emoji">🧩</span>
           <h4>Sensing vs Intuitive</h4>
-          <p>Suka fakta nyata atau teori abstrak?</p>
+          <p>Sensing → menyukai fakta konkret, contoh nyata, dan latihan praktis.</p>
+          <p>Intuitive → lebih suka teori abstrak, konsep, dan ide-ide baru.</p>
         </div>
         <div class="info-card">
           <span class="emoji">📈</span>
           <h4>Sequential vs Global</h4>
-          <p>Belajar bertahap atau langsung lompat ke gambaran besar?</p>
+          <p>Sequential → memahami materi secara bertahap dan terstruktur.</p>
+          <p>Global → memahami materi sebagai keseluruhan sebelum masuk ke detail.</p>
         </div>
       </div>
     </div>
@@ -481,7 +492,8 @@ onUnmounted(() => {
 .info-card p {
   font-size: 0.9rem;
   color: #777;
-  margin: 0;
+  margin: 6px 0;
+  line-height: 1.5;
 }
 
 /* ===================================================== */

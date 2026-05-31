@@ -32,7 +32,8 @@ from .services.pipeline_service import (
 
 from .services.interpretasi_fslsm import (
     generate_human_label,
-    interpretasi_fslsm_single
+    interpretasi_fslsm_single,
+    generate_student_interpretation
 )
 
 # --- VIEW 0: LOGIN CUSTOM (Supaya Frontend dapat Nama User) ---
@@ -473,6 +474,10 @@ class CekHasilClusteringSayaAPI(APIView):
             # =============================================
             # RESPONSE FINAL
             # =============================================
+
+            interpretasi_siswa = generate_student_interpretation(
+                hasil_cluster.label_gaya_belajar
+            )
             return Response({
 
                 "status": "success",
@@ -483,8 +488,11 @@ class CekHasilClusteringSayaAPI(APIView):
                 "cluster":
                     hasil_cluster.label_cluster,
 
+                "label_gaya_belajar":
+                    hasil_cluster.label_gaya_belajar,
+
                 "interpretasi":
-                    hasil_cluster.interpretasi,
+                    interpretasi_siswa,
 
                 "rekomendasi":
                     hasil_cluster.rekomendasi,

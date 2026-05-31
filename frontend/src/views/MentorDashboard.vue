@@ -341,6 +341,50 @@
 
           </div>
 
+          <!-- ================= KARAKTERISTIK KELAS ================= -->
+          <div class="viz-card">
+
+            <h5>📘 Karakteristik & Rekomendasi Tiap Kelas</h5>
+
+            <table class="data-table">
+
+              <thead>
+                <tr>
+                  <th>Kelas</th>
+                  <th>Karakteristik</th>
+                  <th>Rekomendasi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr
+                  v-for="item in analysisResult.clusters"
+                  :key="'detail-' + item.cluster"
+                >
+
+                  <td>
+                    <strong>
+                      Kelas {{ item.cluster }}
+                    </strong>
+                  </td>
+
+                  <td>
+                    {{ item.interpretasi }}
+                  </td>
+
+                  <td>
+                    {{ item.rekomendasi }}
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
           <!-- ================= TABLE CARD ================= -->
           <div class="viz-card">
             <div class="table-header">
@@ -370,14 +414,12 @@
                 <tr>
                   <th>Nama</th>
                   <th>Kelas</th>
-                  <th>Gaya Belajar</th>
-                  <th>Rekomendasi</th>
                 </tr>
               </thead>
 
               <tbody>
                 <tr v-if="!analysisResult?.students?.length">
-                  <td colspan="4" class="text-center">
+                  <td colspan="2" class="text-center">
                     Belum ada hasil clustering.
                   </td>
                 </tr>
@@ -389,12 +431,6 @@
                   <td>{{ siswa.nama }}</td>
                   <td>
                     Kelas {{ siswa.cluster }}
-                  </td>
-                  <td>
-                    {{ siswa.interpretasi }}
-                  </td>
-                  <td>
-                    {{ siswa.rekomendasi }}
                   </td>
                 </tr>
               </tbody>
