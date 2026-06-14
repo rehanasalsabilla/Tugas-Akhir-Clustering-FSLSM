@@ -111,21 +111,61 @@ def interpretasi_fslsm_single(skor):
 # =====================================================
 
 def generate_human_label(interpretasi):
-    """
-    Generate label ringkas untuk cluster/siswa.
-    Format: '<strength> <input> - <understanding> - <processing> - <perception>'
-    """
-    inp   = interpretasi["input"]
-    und   = interpretasi["understanding"]
-    proc  = interpretasi["processing"]
-    perc  = interpretasi["perception"]
+
+    def format_dim(data, dim_name):
+
+        label = data["label"]
+        strength = data["strength"]
+
+        # Balanced
+        if label == "Balanced":
+
+            if dim_name == "visual":
+                return "Visual/Verbal (Balanced)"
+
+            elif dim_name == "sensing":
+                return "Sensing/Intuitive (Balanced)"
+
+            elif dim_name == "active":
+                return "Active/Reflective (Balanced)"
+
+            elif dim_name == "sequential":
+                return "Sequential/Global (Balanced)"
+
+        # Non-balanced
+        if strength == "kuat":
+            return f"{label} (Kuat)"
+
+        elif strength == "moderat":
+            return f"{label} (Moderat)"
+
+        return label
+
+    visual = format_dim(
+        interpretasi["input"],
+        "visual"
+    )
+
+    sensing = format_dim(
+        interpretasi["perception"],
+        "sensing"
+    )
+
+    sequential = format_dim(
+        interpretasi["understanding"],
+        "sequential"
+    )
+
+    active = format_dim(
+        interpretasi["processing"],
+        "active"
+    )
 
     return (
-        f"{inp['strength'].capitalize()} "
-        f"{inp['label']} - "
-        f"{und['label']} - "
-        f"{proc['label']} - "
-        f"{perc['label']}"
+        f"{visual} - "
+        f"{sensing} - "
+        f"{sequential} - "
+        f"{active}"
     )
 
 
