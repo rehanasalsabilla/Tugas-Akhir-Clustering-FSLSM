@@ -209,30 +209,16 @@ def noise_statistics(labels):
 
 # =====================================================
 # SELECT BEST MODEL
-# IDENTIK DENGAN NOTEBOOK
+# IDENTIK DENGAN NOTEBOOK FINAL
 # =====================================================
 
 def select_best_model(results):
 
-    """
-    Formula IDENTIK dengan notebook Kaggle/Colab:
-
-    score =
-        silhouette
-        - (dbi / max_dbi)
-        + (chi / max_chi)
-
-    Tujuan:
-    - silhouette tinggi
-    - dbi rendah
-    - chi tinggi
-    """
+    valid_models = {}
 
     # =================================================
     # FILTER MODEL VALID
     # =================================================
-
-    valid_models = {}
 
     for algo_name, result in results.items():
 
@@ -253,7 +239,6 @@ def select_best_model(results):
             "chi"
         )
 
-        # skip invalid
         if None in (
             silhouette,
             dbi,
@@ -263,9 +248,14 @@ def select_best_model(results):
 
         valid_models[algo_name] = {
 
-            "silhouette": silhouette,
-            "dbi": dbi,
-            "chi": chi
+            "silhouette":
+                silhouette,
+
+            "dbi":
+                dbi,
+
+            "chi":
+                chi
         }
 
     # =================================================
@@ -278,138 +268,111 @@ def select_best_model(results):
             "Tidak ada model clustering valid"
         )
 
+    EPS = 1e-9
+
     # =================================================
-    # NORMALISASI
+    # AMBIL SEMUA METRIK
     # =================================================
 
-    max_dbi = max(
-        m["dbi"]
+    sil_values = {
 
-        for m in valid_models.values()
-    ) or 1
+        algo: metric["silhouette"]
 
-    max_chi = max(
-        m["chi"]
+        for algo, metric
+        in valid_models.items()
+    }
 
-        for m in valid_models.values()
-    ) or 1
+    dbi_values = {
+
+        algo: metric["dbi"]
+
+        for algo, metric
+        in valid_models.items()
+    }
+
+    chi_values = {
+
+        algo: metric["chi"]
+
+        for algo, metric
+        in valid_models.items()
+    }
+
+    # =================================================
+    # MIN MAX
+    # =================================================
+
+    min_sil = min(
+        sil_values.values()
+    )
+
+    max_sil = max(
+        sil_values.values()
+    )
 
     min_dbi = min(
-    m["dbi"]
-    for m in valid_models.values()
+        dbi_values.values()
+    )
+
+    max_dbi = max(
+        dbi_values.values()
     )
 
     min_chi = min(
-        m["chi"]
-        for m in valid_models.values()
+        chi_values.values()
+    )
+
+    max_chi = max(
+        chi_values.values()
     )
 
     # =================================================
-    # HITUNG SCORE
+    # COMPOSITE SCORE
+    # IDENTIK NOTEBOOK
     # =================================================
 
     scores = {}
 
-    for algo_name, metric in valid_models.items():
+    for algo_name in valid_models:
 
-        result = results[algo_name]
+        sn = (
 
-        normalized_dbi = (
+            (sil_values[algo_name] - min_sil)
 
-            (metric["dbi"] - min_dbi)
-
-            / (max_dbi - min_dbi + 1e-9)
+            / (max_sil - min_sil + EPS)
         )
 
-        normalized_chi = (
+        dn = (
 
-            (metric["chi"] - min_chi)
+            (max_dbi - dbi_values[algo_name])
 
-            / (max_chi - min_chi + 1e-9)
+            / (max_dbi - min_dbi + EPS)
         )
 
-        noise_penalty = result.get(
-            "extra",
-            {}
-        ).get(
-            "noise",
-            {}
-        ).get(
-            "noise_percentage",
-            0
+        cn = (
+
+            (chi_values[algo_name] - min_chi)
+
+            / (max_chi - min_chi + EPS)
         )
 
-        # =================================================
-        # CLUSTER STABILITY ANALYSIS
-        # =================================================
-
-        distribution = result.get(
-            "distribution",
-            {}
+        score = round(
+            sn + dn + cn,
+            4
         )
-
-        cluster_analysis = analyze_small_clusters(
-            distribution
-        )
-
-        small_cluster_count = cluster_analysis.get(
-            "total_small_clusters",
-            0
-        )
-
-        small_member_count = cluster_analysis.get(
-            "total_small_members",
-            0
-        )
-
-        total_data = sum(
-            distribution.values()
-        ) or 1
-
-        # =================================================
-        # STABILITY PENALTY
-        # =================================================
-
-        stability_penalty = 0
-
-        # cluster kecil terlalu banyak
-        stability_penalty += (
-            small_cluster_count * 0.03
-        )
-
-        # terlalu banyak siswa di tiny cluster
-        stability_penalty += (
-            (small_member_count / total_data)
-            * 0.15
-        )
-
-        score = (
-
-            metric["silhouette"]
-
-            - normalized_dbi
-
-            + normalized_chi
-
-            - noise_penalty
-
-            - stability_penalty
-        )
-
-        score = round(float(score), 4)
 
         scores[algo_name] = score
 
         print(
             f"[MODEL] {algo_name} | "
             f"Score={score} | "
-            f"SI={metric['silhouette']} | "
-            f"DBI={metric['dbi']} | "
-            f"CHI={metric['chi']}"
+            f"SN={round(sn,4)} | "
+            f"DN={round(dn,4)} | "
+            f"CN={round(cn,4)}"
         )
 
     # =================================================
-    # AMBIL TERBAIK
+    # BEST MODEL
     # =================================================
 
     best_algorithm = max(
