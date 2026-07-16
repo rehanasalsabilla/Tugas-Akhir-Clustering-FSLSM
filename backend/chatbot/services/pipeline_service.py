@@ -33,7 +33,9 @@ from .umap_service import run_umap
 _SERVICES_DIR  = os.path.dirname(os.path.abspath(__file__))
 _MODEL_DIR     = os.path.join(_SERVICES_DIR, "ml_models")
 UMAP_PKL_PATH  = os.path.join(_MODEL_DIR, "umap_reducer.pkl")
-
+HDBSCAN_ACTIVE_PKL_PATH = os.path.join(_MODEL_DIR, "hdbscan_model_active.pkl")
+X_UMAP_ACTIVE_PATH      = os.path.join(_MODEL_DIR, "X_umap_active.pkl")
+STUDENT_INFO_ACTIVE_PATH = os.path.join(_MODEL_DIR, "student_info_active.pkl")
 
 # =====================================================
 # BEST CONFIGURATION
@@ -239,6 +241,32 @@ def _build_cluster_summary(labels, cluster_interpretation):
 
 
 # =====================================================
+# HELPER: SIMPAN HDBSCAN MODEL AKTIF
+# Dipakai untuk regrouping dinamis oleh tutor
+# =====================================================
+
+def _save_hdbscan_active(clusterer, X_umap, student_info):
+    """
+    Simpan objek HDBSCAN yang sudah di-fit + embedding UMAP + info siswa.
+    File ini dipakai oleh regrouping_service untuk potong condensed tree
+    tanpa perlu fit HDBSCAN ulang.
+
+    Overwrite tiap kali analisis utama dijalankan.
+    """
+    try:
+        import joblib
+        os.makedirs(_MODEL_DIR, exist_ok=True)
+
+        joblib.dump(clusterer,     HDBSCAN_ACTIVE_PKL_PATH)
+        joblib.dump(X_umap,        X_UMAP_ACTIVE_PATH)
+        joblib.dump(student_info,  STUDENT_INFO_ACTIVE_PATH)
+
+        print(f"[REGROUP-READY] HDBSCAN active saved to {HDBSCAN_ACTIVE_PKL_PATH}")
+    except Exception as e:
+        print(f"[REGROUP-READY] Gagal simpan HDBSCAN active: {e}")
+
+
+# =====================================================
 # TUTOR — RUN ALL ALGORITHMS
 # =====================================================
 
@@ -308,6 +336,16 @@ def run_all_algorithms():
         best_algorithm = select_best_model(results)
         best_result    = results[best_algorithm]
         labels         = np.array(best_result["labels"])
+
+        # ── SIMPAN HDBSCAN AKTIF UNTUK REGROUPING ──
+        # Hanya kalau best model adalah HDBSCAN (dengan/tanpa UMAP)
+        if "HDBSCAN" in best_algorithm.upper():
+            active_model = best_result.get("model")
+            if active_model is not None:
+                if "UMAP" in best_algorithm.upper():
+                    _save_hdbscan_active(active_model, X_umap, student_info)
+                else:
+                    _save_hdbscan_active(active_model, X_scaled, student_info)
 
         if len(labels) != len(student_info):
             raise ValueError("Jumlah label dan siswa tidak sama")
@@ -401,6 +439,12 @@ def run_selected_algorithm(algorithm_name):
         result = run_fn(X_input, **BEST_CONFIG[config_key])
 
         labels = np.array(result["labels"])
+
+        # ── SIMPAN HDBSCAN AKTIF UNTUK REGROUPING ──
+        if algo_key == "HDBSCAN":
+            active_model = result.get("model")
+            if active_model is not None:
+                _save_hdbscan_active(active_model, X_input, student_info)
 
         if len(labels) != len(student_info):
             raise ValueError("Jumlah label dan siswa tidak sama")

@@ -19,6 +19,7 @@ from .data.ils_questions import ILS_QUESTIONS
 # -----------------------------------------------------------------
 
 from .services.skor_service import simpan_skor
+from .services.regrouping_service import run_regrouping
 from .models import SkorDimensi, HasilClustering, ClusteringSession
 from .serializers import SkorDimensiSerializer, SkorSiswaSerializer
 from django.contrib.auth import get_user_model
@@ -746,4 +747,43 @@ class AdminRunAnalysisView(APIView):
 
                 "message": str(e)
 
+            }, status=500)
+        
+# =====================================================
+# TUTOR — REGROUPING DINAMIS
+# =====================================================
+
+class RegroupClustersView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            if request.user.role not in ["tutor", "admin"]:
+                return Response({
+                    "status" : "error",
+                    "message": "Akses ditolak"
+                }, status=403)
+
+            n_clusters = request.data.get("n_clusters")
+
+            if n_clusters is None:
+                return Response({
+                    "status" : "error",
+                    "message": "Parameter 'n_clusters' wajib diisi."
+                }, status=400)
+
+            result = run_regrouping(n_clusters)
+
+            if result.get("status") == "success":
+                return Response(result, status=200)
+            else:
+                return Response(result, status=400)
+
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return Response({
+                "status" : "error",
+                "message": str(e)
             }, status=500)

@@ -18,6 +18,7 @@ from .views import (
     DaftarSkorSiswaView,
     JalankanAnalisisView,
     LatestAnalysisView,
+    RegroupClustersView,
 
     # ADMIN
     AdminRunAnalysisView
@@ -93,6 +94,12 @@ urlpatterns = [
         'tutor/latest-analysis/',
         LatestAnalysisView.as_view(),
         name='tutor-latest-analysis'
+    ),
+
+    path(
+        'tutor/regroup/',
+        RegroupClustersView.as_view(),
+        name='tutor-regroup'
     ),
 
     # =================================================

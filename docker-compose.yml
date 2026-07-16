@@ -12,11 +12,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   backend:
     build: ./backend
@@ -28,27 +23,15 @@ services:
     env_file:
       - .env
     depends_on:
-      db:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "python manage.py check || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - db
 
   frontend:
     build: ./frontend
     container_name: vue_frontend
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
-      backend:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "node -v"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - backend
 
 volumes:
   postgres_data:

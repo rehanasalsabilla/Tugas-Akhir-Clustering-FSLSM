@@ -235,6 +235,60 @@
         </div>
       </div>
 
+      <!-- ================= REGROUPING PANEL ================= -->
+      <div v-if="analysisResult" class="regroup-panel">
+
+        <div class="regroup-header">
+          <div class="regroup-text">
+            <h4>🎯 Bagi ke Sejumlah Kelas Sesuai Kapasitas</h4>
+            <p>
+              Sistem menghasilkan <strong>{{ originalClusterCount }} kelompok alami</strong>
+              berdasarkan struktur gaya belajar. Anda dapat menyesuaikan ke jumlah kelas
+              yang bisa Anda buka.
+            </p>
+          </div>
+        </div>
+
+        <div class="regroup-form">
+
+          <label for="n-input" class="regroup-label">
+            Jumlah kelas yang tersedia:
+          </label>
+
+          <input
+            id="n-input"
+            v-model.number="targetN"
+            type="number"
+            :min="2"
+            :max="originalClusterCount"
+            class="regroup-input"
+            placeholder="Misal: 8"
+          />
+
+          <button
+            @click="runRegrouping"
+            class="btn-run"
+            :disabled="isRegrouping || !targetN"
+          >
+            {{ isRegrouping ? '⏳ Membagi...' : '✂️ Bagi Sekarang' }}
+          </button>
+
+          <button
+            v-if="isShowingRegrouped"
+            @click="resetToOriginal"
+            class="btn-secondary"
+          >
+            ↩️ Kembali ke {{ originalClusterCount }} Kelompok Asli
+          </button>
+
+        </div>
+
+        <div v-if="regroupMessage" class="regroup-message" :class="regroupMessageClass">
+          {{ regroupMessage }}
+        </div>
+
+      </div>
+
       <!-- ================= VISUALISASI ================= -->
       <div v-if="showVisualization" class="visualization-area">
 
@@ -545,6 +599,105 @@ const currentTab = ref('Overview')
 const isAnalyzing = ref(false)
 const analysisResult = ref(null)
 
+/* =========================
+   REGROUPING STATE
+========================= */
+const isRegrouping        = ref(false)
+const targetN             = ref(null)
+const regroupMessage      = ref('')
+const regroupMessageClass = ref('')
+const originalAnalysis    = ref(null)   // simpan cluster asli sebelum regrouping
+const isShowingRegrouped  = ref(false)
+
+/* Jumlah cluster natural dari analisis utama */
+const originalClusterCount = computed(() => {
+
+  const src = originalAnalysis.value || analysisResult.value
+
+  if (!src?.clusters) return 22
+
+  // exclude noise
+  const valid = src.clusters.filter(c => c.cluster !== -1)
+  return valid.length
+})
+
+/* Jalankan regrouping */
+const runRegrouping = async () => {
+
+  if (!targetN.value || targetN.value < 2) {
+    regroupMessage.value      = 'Masukkan jumlah kelas minimal 2.'
+    regroupMessageClass.value = 'msg-error'
+    return
+  }
+
+  isRegrouping.value        = true
+  regroupMessage.value      = ''
+  regroupMessageClass.value = ''
+
+  try {
+
+    const token = localStorage.getItem('userToken')
+
+    const res = await axios.post(
+      `${import.meta.env.VITE_API_URL}/api/v1/tutor/regroup/`,
+      { n_clusters: targetN.value },
+      { headers: { Authorization: `Token ${token}` } }
+    )
+
+    if (res.data.status === 'success') {
+
+      // Simpan cluster asli kalau belum
+      if (!originalAnalysis.value) {
+        originalAnalysis.value = JSON.parse(
+          JSON.stringify(analysisResult.value)
+        )
+      }
+
+      // Ganti tampilan dashboard dengan hasil regrouping
+      analysisResult.value = {
+        summary : res.data.summary,
+        clusters: res.data.clusters,
+        students: res.data.students,
+      }
+
+      isShowingRegrouped.value  = true
+      regroupMessage.value      = res.data.message
+      regroupMessageClass.value = 'msg-success'
+
+    } else {
+      regroupMessage.value      = res.data.message || 'Regrouping gagal.'
+      regroupMessageClass.value = 'msg-error'
+    }
+
+  } catch (error) {
+    console.error('Regrouping error:', error)
+
+    if (error.response?.data?.message) {
+      regroupMessage.value = error.response.data.message
+    } else {
+      regroupMessage.value = 'Gagal terhubung ke server.'
+    }
+
+    regroupMessageClass.value = 'msg-error'
+  } finally {
+    isRegrouping.value = false
+  }
+}
+
+/* Kembali ke cluster asli */
+const resetToOriginal = () => {
+
+  if (originalAnalysis.value) {
+    analysisResult.value = JSON.parse(
+      JSON.stringify(originalAnalysis.value)
+    )
+    isShowingRegrouped.value  = false
+    targetN.value             = null
+    regroupMessage.value      = ''
+    regroupMessageClass.value = ''
+  }
+}
+
 const sessionId = computed(() => {
 
   return (
@@ -684,6 +837,82 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* =========================
+   REGROUPING PANEL
+========================= */
+.regroup-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin: 16px 0 24px;
+}
+
+.regroup-header {
+  margin-bottom: 16px;
+}
+
+.regroup-text h4 {
+  font-size: 1.05rem;
+  margin: 0 0 4px 0;
+  color: #1a202c;
+}
+
+.regroup-text p {
+  font-size: 0.9rem;
+  color: #4a5568;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.regroup-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.regroup-label {
+  font-size: 0.9rem;
+  color: #2d3748;
+  font-weight: 500;
+}
+
+.regroup-input {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e0;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  width: 100px;
+  transition: border-color 0.2s;
+}
+
+.regroup-input:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+}
+
+.regroup-message {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.msg-success {
+  background: #f0fff4;
+  color: #22543d;
+  border: 1px solid #9ae6b4;
+}
+
+.msg-error {
+  background: #fff5f5;
+  color: #742a2a;
+  border: 1px solid #feb2b2;
+}
+
 .visualization-area {
   margin-top: 20px;
 }
