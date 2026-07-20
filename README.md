@@ -42,7 +42,10 @@ Sistem ini merupakan aplikasi berbasis web yang dikembangkan untuk mengidentifik
 		○ Perbandingan performa algoritma untuk menentukan metode yang paling optimal.
 
 #### Arsitektur Sistem :
-<img width="967" height="388" alt="Tahapan Metodologi Penelitian drawio (1)" src="https://github.com/user-attachments/assets/04573d36-51af-4499-abaa-b0f97bb82532" />
+<img width="1920" height="1080" alt="Interaksi" src="https://github.com/user-attachments/assets/43df633c-a0c4-4599-b545-aeb383e2b25c" />
+
+#### Metode Penelitian :
+<img width="923" height="624" alt="Tahapan Metodologi Penelitian drawio (5)" src="https://github.com/user-attachments/assets/2bacce5a-08ce-411d-a85b-b4971765da99" />
 
 
 ## 📑 Daftar Isi
