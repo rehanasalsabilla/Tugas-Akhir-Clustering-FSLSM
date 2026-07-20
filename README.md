@@ -1,7 +1,12 @@
 # 📊 FSLSM Learning Style Clustering System
+![Python](https://img.shields.io/badge/Python-3.11-blue)
+![Django](https://img.shields.io/badge/Django-5.x-success)
+![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-blue)
+![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED)
 
 ## 📌 Deskripsi Sistem
-Sistem web ini digunakan untuk menganalisis gaya belajar mahasiswa berdasarkan model FSLSM (Felder-Silverman Learning Style Model) melalui pengisian kuesioner ILS yang diakses melalui aplikasi web. Data respon mahasiswa disimpan dalam database dan dapat dianalisis menggunakan pendekatan machine learning clustering untuk mengidentifikasi pola gaya belajar. Hasil analisis ditampilkan dalam bentuk dashboard untuk membantu mahasiswa dan tutor memahami karakteristik gaya belajar yang terbentuk dari data respon.
+Sistem ini merupakan aplikasi berbasis web yang dikembangkan untuk mengidentifikasi karakteristik gaya belajar mahasiswa menggunakan Felder-Silverman Learning Style Model (FSLSM). Mahasiswa mengisi kuesioner Index of Learning Styles (ILS), kemudian sistem mengelompokkan mahasiswa berdasarkan kemiripan karakteristik gaya belajar menggunakan pendekatan unsupervised machine learning. Hasil clustering selanjutnya digunakan untuk menghasilkan interpretasi karakteristik kelompok serta rekomendasi strategi pembelajaran yang dapat dimanfaatkan oleh mahasiswa maupun tutor.
 
 #### Website ini menyediakan fitur:
 	• Pengisian kuesioner FSLSM oleh mahasiswa
