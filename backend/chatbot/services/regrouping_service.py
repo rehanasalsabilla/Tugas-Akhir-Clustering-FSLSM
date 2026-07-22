@@ -20,6 +20,7 @@ import joblib
 
 from ..models import SkorDimensi
 from .interpretasi_fslsm import generate_cluster_interpretation
+from .evaluation_service import evaluate_clustering
 
 
 # =====================================================
@@ -239,6 +240,15 @@ def run_regrouping(target_n):
             f"(epsilon={eps_used:.4f}, noise={n_noise})"
         )
 
+        # ── EVALUASI SI/DBI/CHI UNTUK KOMBINASI N INI ────────
+        evaluation = evaluate_clustering(X_umap, labels)
+        print(
+            f"[REGROUP] Evaluation: "
+            f"SI={evaluation['silhouette']}, "
+            f"DBI={evaluation['dbi']}, "
+            f"CHI={evaluation['chi']}"
+        )
+
         # ── AMBIL X_raw UNTUK INTERPRETASI ──────────
         user_ids = [s["user_id"] for s in student_info]
         skor_qs  = SkorDimensi.objects.filter(
@@ -291,6 +301,9 @@ def run_regrouping(target_n):
                 "total_siswa"   : len(detail_siswa),
                 "total_noise"   : n_noise,
                 "total_cluster" : actual_n,
+                "silhouette"    : evaluation["silhouette"],
+                "dbi"           : evaluation["dbi"],
+                "chi"           : evaluation["chi"],
             },
             "clusters": cluster_summary,
             "students": detail_siswa,
